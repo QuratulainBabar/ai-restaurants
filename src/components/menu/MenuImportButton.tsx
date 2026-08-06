@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 interface Props {
   restaurantId: string | null;
   onImported: () => void;
+  className?: string;
 }
 
 /**
@@ -16,7 +17,7 @@ interface Props {
  * prep_time_minutes, image_url, dietary_tags, spice_level, is_available.
  * Categories are auto-created if missing.
  */
-export function MenuImportButton({ restaurantId, onImported }: Props) {
+export function MenuImportButton({ restaurantId, onImported, className }: Props) {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -115,6 +116,7 @@ export function MenuImportButton({ restaurantId, onImported }: Props) {
       />
       <Button
         variant="outline"
+        className={className}
         onClick={() => fileRef.current?.click()}
         disabled={busy || !restaurantId}
       >

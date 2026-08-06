@@ -56,6 +56,22 @@ function runSingleUpload(uploader, req, res, next) {
   });
 }
 
+function runArrayUpload(uploader, fieldName, maxCount, req, res, next) {
+  uploader.array(fieldName, maxCount)(req, res, (err) => {
+    if (err instanceof multer.MulterError) {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        return res.status(400).json({ error: "Each image must be 5MB or smaller" });
+      }
+      if (err.code === "LIMIT_UNEXPECTED_FILE") {
+        return res.status(400).json({ error: `Too many files (max ${maxCount})` });
+      }
+      return res.status(400).json({ error: err.message });
+    }
+    if (err) return res.status(400).json({ error: err.message || "Upload failed" });
+    next();
+  });
+}
+
 const router = Router();
 
 router.post("/deal-image", optionalAuth, requireAuth, (req, res, next) => {
@@ -65,6 +81,18 @@ router.post("/deal-image", optionalAuth, requireAuth, (req, res, next) => {
     return res.status(400).json({ error: "No file uploaded (use JPEG, PNG, GIF, or WebP)" });
   }
   res.json({ url: `/api/uploads/deals/${req.file.filename}` });
+});
+
+router.post("/deal-images", optionalAuth, requireAuth, (req, res, next) => {
+  runArrayUpload(uploadDeal, "files", 8, req, res, next);
+}, (req, res) => {
+  const files = req.files;
+  if (!Array.isArray(files) || files.length === 0) {
+    return res.status(400).json({ error: "No files uploaded (use JPEG, PNG, GIF, or WebP)" });
+  }
+  res.json({
+    urls: files.map((f) => `/api/uploads/deals/${f.filename}`),
+  });
 });
 
 router.post("/menu-item-image", optionalAuth, requireAuth, (req, res, next) => {

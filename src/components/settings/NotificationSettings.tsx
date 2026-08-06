@@ -132,9 +132,9 @@ export function NotificationSettings() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <Card className="card-surface overflow-hidden">
+        <CardHeader className="border-b border-border/60">
+          <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
             <Bell className="h-5 w-5 text-primary" />
             New Order Alerts
           </CardTitle>
@@ -142,7 +142,7 @@ export function NotificationSettings() {
             The bell rings continuously when a new order arrives until you acknowledge it.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-6">
           <div className="setting-row">
             <div className="space-y-0.5 min-w-0">
               <Label>Enable order ringtone</Label>
@@ -215,15 +215,15 @@ export function NotificationSettings() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+      <Card className="card-surface overflow-hidden">
+        <CardHeader className="border-b border-border/60">
+          <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
             <Bell className="h-5 w-5 text-primary" />
             Other Notifications
           </CardTitle>
           <CardDescription>General notification preferences</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 pt-6">
           <div className="setting-row">
             <div className="space-y-0.5 min-w-0">
               <Label>Email Notifications</Label>

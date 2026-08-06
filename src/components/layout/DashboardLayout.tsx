@@ -18,7 +18,7 @@ export function DashboardLayout() {
         }`}
       >
         <TopBar />
-        <main className="flex-1 px-4 pb-8 pt-2 sm:px-6 lg:px-8 overflow-auto">
+        <main className="flex-1 px-4 pb-10 pt-4 sm:px-6 lg:px-8 overflow-auto">
           <Outlet />
         </main>
       </div>

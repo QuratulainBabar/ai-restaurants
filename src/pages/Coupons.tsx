@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogBody } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Plus, Ticket, Trash2, Search, Calendar, Hash } from "lucide-react";
@@ -114,71 +114,99 @@ export default function Coupons() {
 
   if (!restaurantId) {
     return (
-      <div className="rounded-lg border border-dashed bg-muted/20 p-8 text-center text-muted-foreground m-6">
+      <div className="mx-auto max-w-[1400px] rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-muted-foreground m-6">
         <p className="font-medium text-foreground">No restaurant selected</p>
         <p className="text-sm mt-1">Select a restaurant to manage coupon codes.</p>
       </div>
     );
   }
 
+  const cardShell =
+    "rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden";
+
   return (
-    <div className="space-y-6 animate-fade-in pb-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Ticket className="h-6 w-6 text-primary" />
-            Coupon Codes
-          </h1>
-          <p className="text-muted-foreground text-sm">Manage promotional discounts and vouchers</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <DealsImportButton restaurantId={restaurantId} type="discounts" onImported={() => void load()} />
-          <Dialog open={discDialog} onOpenChange={(o) => { setDiscDialog(o); if (!o) setEditDisc(null); }}>
-            <DialogTrigger asChild>
-              <Button onClick={() => setEditDisc(null)} className="gradient-primary">
-                <Plus className="h-4 w-4 mr-1" /> New Coupon
-              </Button>
-            </DialogTrigger>
-            <DiscountForm initial={editDisc} onSubmit={saveDiscount} />
-          </Dialog>
-        </div>
-      </div>
-
-      <Card className="border-none shadow-sm">
-        <CardContent className="p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Search coupons..." 
-              className="pl-10" 
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <Ticket className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Coupon Codes</h1>
+            </div>
+            <p className="max-w-xl text-sm text-white/75">Manage promotional discounts and vouchers</p>
           </div>
-        </CardContent>
-      </Card>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <DealsImportButton
+              restaurantId={restaurantId}
+              type="discounts"
+              onImported={() => void load()}
+              buttonClassName="rounded-xl border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            />
+            <Dialog open={discDialog} onOpenChange={(o) => { setDiscDialog(o); if (!o) setEditDisc(null); }}>
+              <DialogTrigger asChild>
+                <Button
+                  onClick={() => setEditDisc(null)}
+                  className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm"
+                >
+                  <Plus className="h-4 w-4 mr-1" /> New Coupon
+                </Button>
+              </DialogTrigger>
+              <DiscountForm initial={editDisc} onSubmit={saveDiscount} />
+            </Dialog>
+          </div>
+        </div>
+      </section>
 
-      <Card className="border-none shadow-xl overflow-hidden bg-card/50 backdrop-blur-sm">
+      <Card className={cardShell}>
+        <CardHeader className="border-b border-border/60 pb-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="text-base font-bold tracking-tight">All coupons</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {filteredDiscounts.length} {filteredDiscounts.length === 1 ? "coupon" : "coupons"}
+                {searchQuery.trim() ? " matching your search" : ""}
+              </p>
+            </div>
+            <div className="relative w-full sm:w-[300px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search coupons..."
+                className="rounded-xl border-border/80 bg-muted/30 pl-10"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+            </div>
+          </div>
+        </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-muted/50 text-muted-foreground font-medium border-y">
+              <thead className="border-b border-border/60 text-muted-foreground">
                 <tr>
-                  <th className="px-6 py-4">Code</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4 text-right">Value</th>
-                  <th className="px-6 py-4 text-right">Min Order</th>
-                  <th className="px-6 py-4 text-center">Usage</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
+                  <th className="px-6 py-4 pl-5 text-xs font-semibold uppercase tracking-[0.06em]">Code</th>
+                  <th className="px-6 py-4 text-xs font-semibold uppercase tracking-[0.06em]">Type</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Value</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Min Order</th>
+                  <th className="px-6 py-4 text-center text-xs font-semibold uppercase tracking-[0.06em]">Usage</th>
+                  <th className="px-6 py-4 text-xs font-semibold uppercase tracking-[0.06em]">Status</th>
+                  <th className="px-6 py-4 pr-5 text-right text-xs font-semibold uppercase tracking-[0.06em]">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-border/50">
                 {filteredDiscounts.map((d) => (
-                  <tr key={d.id} className="hover:bg-muted/30 transition-colors group">
-                    <td className="px-6 py-4">
+                  <tr key={d.id} className="transition-colors hover:bg-muted/70 group">
+                    <td className="px-6 py-4 pl-5">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                        <div className="rounded-xl bg-orange-50 p-2 text-orange-600">
                           <Ticket className="h-4 w-4" />
                         </div>
                         <div>
@@ -206,23 +234,23 @@ export default function Coupons() {
                         <Badge variant="secondary" className="opacity-60">Disabled</Badge>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 pr-5 text-right">
                       <div className="flex justify-end gap-2">
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className="h-8 w-8 rounded-full hover:bg-primary/10 hover:text-primary transition-colors"
-                          onClick={() => { 
-                            setEditDisc(d); 
-                            setDiscDialog(true); 
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 rounded-xl hover:bg-primary/10 hover:text-primary transition-colors"
+                          onClick={() => {
+                            setEditDisc(d);
+                            setDiscDialog(true);
                           }}
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className="h-8 w-8 rounded-full text-destructive hover:bg-destructive/10 transition-colors"
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8 rounded-xl text-destructive hover:bg-destructive/10 transition-colors"
                           onClick={() => deleteDiscount(d.id)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -233,10 +261,12 @@ export default function Coupons() {
                 ))}
                 {filteredDiscounts.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-6 py-20 text-center">
-                      <Ticket className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-20" />
-                      <p className="text-lg font-medium text-foreground">No coupons found</p>
-                      <p className="text-sm text-muted-foreground mt-1">Create your first discount code to boost sales.</p>
+                    <td colSpan={7} className="px-6 py-16 text-center">
+                      <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+                        <Ticket className="h-7 w-7" aria-hidden />
+                      </div>
+                      <p className="text-sm font-medium text-foreground">No coupons found</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Create your first discount code to boost sales.</p>
                     </td>
                   </tr>
                 )}

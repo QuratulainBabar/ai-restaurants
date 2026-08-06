@@ -126,7 +126,7 @@ export function UserManagement() {
         
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="gap-2">
+          <Button className="gap-2 rounded-xl">
               <UserPlus className="h-4 w-4" /> Add New User
             </Button>
           </DialogTrigger>
@@ -178,7 +178,7 @@ export function UserManagement() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input 
           placeholder="Search users by name or email..." 
-          className="pl-10 bg-card/50"
+          className="pl-10 rounded-xl border-border/80 bg-muted/30"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -188,7 +188,7 @@ export function UserManagement() {
         {loading ? (
           <div className="py-12 text-center text-muted-foreground">Loading users...</div>
         ) : filteredProfiles.map((p) => (
-          <Card key={p.id} className="overflow-hidden border-none shadow-sm hover:shadow-md transition-shadow bg-card/50">
+          <Card key={p.id} className="card-surface overflow-hidden hover:-translate-y-0.5 hover:border-primary/30 transition-all">
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">

@@ -615,6 +615,7 @@ export type Database = {
           ends_at: string | null
           id: string
           image_url: string | null
+          gallery_urls: string[] | null
           is_active: boolean
           item_ids: string[]
           name: string
@@ -630,6 +631,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           image_url?: string | null
+          gallery_urls?: string[] | null
           is_active?: boolean
           item_ids?: string[]
           name: string
@@ -645,6 +647,7 @@ export type Database = {
           ends_at?: string | null
           id?: string
           image_url?: string | null
+          gallery_urls?: string[] | null
           is_active?: boolean
           item_ids?: string[]
           name?: string
@@ -910,6 +913,7 @@ export type Database = {
           dietary_tags: string[]
           id: string
           image_url: string | null
+          gallery_urls: string[] | null
           is_available: boolean
           max_order_quantity: number | null
           name: string
@@ -929,6 +933,7 @@ export type Database = {
           dietary_tags?: string[]
           id?: string
           image_url?: string | null
+          gallery_urls?: string[] | null
           is_available?: boolean
           max_order_quantity?: number | null
           name: string
@@ -948,6 +953,7 @@ export type Database = {
           dietary_tags?: string[]
           id?: string
           image_url?: string | null
+          gallery_urls?: string[] | null
           is_available?: boolean
           max_order_quantity?: number | null
           name?: string

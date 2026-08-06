@@ -9,6 +9,7 @@ interface Props {
   restaurantId: string | null;
   type: "deals" | "discounts";
   onImported: () => void;
+  buttonClassName?: string;
 }
 
 /**
@@ -17,7 +18,7 @@ interface Props {
  * Discounts columns: code, description, discount_type (percentage|fixed), discount_value,
  *   min_order_amount, max_uses, starts_at, ends_at, is_active
  */
-export function DealsImportButton({ restaurantId, type, onImported }: Props) {
+export function DealsImportButton({ restaurantId, type, onImported, buttonClassName }: Props) {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -144,11 +145,16 @@ export function DealsImportButton({ restaurantId, type, onImported }: Props) {
         className="hidden"
         onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
       />
-      <Button variant="outline" size="sm" onClick={downloadTemplate}>
+      <Button variant="outline" size="sm" className={buttonClassName} onClick={downloadTemplate}>
         <Download className="h-4 w-4 mr-1" />
         Template
       </Button>
-      <Button variant="outline" onClick={() => fileRef.current?.click()} disabled={busy || !restaurantId}>
+      <Button
+        variant="outline"
+        className={buttonClassName}
+        onClick={() => fileRef.current?.click()}
+        disabled={busy || !restaurantId}
+      >
         <Upload className="h-4 w-4 mr-1" />
         {busy ? "Importing…" : "Import Excel/CSV"}
       </Button>

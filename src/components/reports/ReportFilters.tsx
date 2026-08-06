@@ -19,6 +19,9 @@ const PERIOD_OPTIONS = [
   { value: "90", label: "Last 90 days" },
 ];
 
+const triggerClass =
+  "rounded-xl border-border/80 bg-white/10 text-white hover:bg-white/15 hover:text-white [&>span]:text-white [&>svg]:text-white/70";
+
 export function ReportFilters({
   restaurants,
   restaurantId,
@@ -30,10 +33,10 @@ export function ReportFilters({
   extra,
 }: Props) {
   return (
-    <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+    <div className="flex w-full flex-col flex-wrap gap-3 sm:flex-row md:w-auto">
       {showRestaurantFilter && restaurants.length > 1 && (
         <Select value={restaurantId} onValueChange={onRestaurantChange}>
-          <SelectTrigger className="w-full sm:w-[260px]">
+          <SelectTrigger className={`w-full sm:w-[260px] ${triggerClass}`}>
             <SelectValue placeholder="Restaurant" />
           </SelectTrigger>
           <SelectContent>
@@ -48,7 +51,7 @@ export function ReportFilters({
       )}
       {showPeriod && onPeriodChange && (
         <Select value={periodDays ?? "0"} onValueChange={onPeriodChange}>
-          <SelectTrigger className="w-full sm:w-[180px]">
+          <SelectTrigger className={`w-full sm:w-[180px] ${triggerClass}`}>
             <SelectValue placeholder="Period" />
           </SelectTrigger>
           <SelectContent>

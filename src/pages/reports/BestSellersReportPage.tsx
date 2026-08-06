@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ReportFilters } from "@/components/reports/ReportFilters";
 import { useReportRestaurants } from "@/hooks/useReportRestaurants";
 import { formatCurrency } from "@/lib/restaurant";
+import { cn } from "@/lib/utils";
 
 type BestSellerRow = {
   rank: number;
@@ -32,6 +33,12 @@ type BestSellersResponse = {
     sort_by: string;
   };
 };
+
+const CARD_SHELL =
+  "rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden";
+
+const heroSelect =
+  "rounded-xl border-white/40 bg-white/10 text-white hover:bg-white/15 [&>span]:text-white [&>svg]:text-white/70";
 
 export default function BestSellersReportPage() {
   const { data: meta, isLoading: metaLoading, error: metaError } = useReportRestaurants();
@@ -69,7 +76,7 @@ export default function BestSellersReportPage() {
   const rows = data?.items ?? [];
   const summary = data?.summary;
   const showRestaurantCol = restaurantId === "all";
-  const colSpan = showRestaurantCol ? 7 : 6;
+  const colSpan = showRestaurantCol ? 8 : 7;
 
   const topItem = rows[0];
 
@@ -83,7 +90,7 @@ export default function BestSellersReportPage() {
 
   if (metaError || restaurants.length === 0) {
     return (
-      <div className="p-8 text-center bg-destructive/10 text-destructive rounded-xl border border-destructive/20">
+      <div className="mx-auto max-w-[1400px] p-8 text-center bg-destructive/10 text-destructive rounded-2xl border border-destructive/20">
         <p className="font-bold">No restaurant access</p>
         <p className="text-sm">Link your account to a restaurant to view best sellers.</p>
       </div>
@@ -91,82 +98,101 @@ export default function BestSellersReportPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in pb-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-3">
-            <Award className="h-8 w-8 text-primary" />
-            Best selling products
-          </h1>
-          <p className="text-muted-foreground mt-1">Top menu items by revenue or units sold</p>
-        </div>
-        <ReportFilters
-          restaurants={restaurants}
-          restaurantId={restaurantId}
-          onRestaurantChange={setRestaurantId}
-          periodDays={periodDays}
-          onPeriodChange={setPeriodDays}
-          showPeriod
-          extra={
-            <>
-              <Select value={limit} onValueChange={setLimit}>
-                <SelectTrigger className="w-full sm:w-[130px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="10">Top 10</SelectItem>
-                  <SelectItem value="25">Top 25</SelectItem>
-                  <SelectItem value="50">Top 50</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="w-full sm:w-[150px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="revenue">By revenue</SelectItem>
-                  <SelectItem value="quantity">By quantity</SelectItem>
-                </SelectContent>
-              </Select>
-            </>
-          }
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
         />
-      </div>
+        <div className="relative flex flex-col gap-4 p-5 sm:p-7">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="shrink-0 rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <Award className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight whitespace-nowrap sm:text-3xl">
+                Best selling products
+              </h1>
+            </div>
+            <p className="text-sm text-white/75 sm:whitespace-nowrap">
+              Top menu items by revenue or units sold
+            </p>
+          </div>
+          <ReportFilters
+            restaurants={restaurants}
+            restaurantId={restaurantId}
+            onRestaurantChange={setRestaurantId}
+            periodDays={periodDays}
+            onPeriodChange={setPeriodDays}
+            showPeriod
+            extra={
+              <>
+                <Select value={limit} onValueChange={setLimit}>
+                  <SelectTrigger className={cn("w-full sm:w-[130px]", heroSelect)}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="10">Top 10</SelectItem>
+                    <SelectItem value="25">Top 25</SelectItem>
+                    <SelectItem value="50">Top 50</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={sortBy} onValueChange={setSortBy}>
+                  <SelectTrigger className={cn("w-full sm:w-[150px]", heroSelect)}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="revenue">By revenue</SelectItem>
+                    <SelectItem value="quantity">By quantity</SelectItem>
+                  </SelectContent>
+                </Select>
+              </>
+            }
+          />
+        </div>
+      </section>
 
       {error ? (
-        <div className="p-6 text-center bg-destructive/10 text-destructive rounded-xl border border-destructive/20">
+        <div className="p-6 text-center bg-destructive/10 text-destructive rounded-2xl border border-destructive/20">
           <p className="font-bold">Error loading report</p>
           <p className="text-sm">{(error as Error).message}</p>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Top product"
               value={isLoading ? "…" : topItem?.item_name ?? "—"}
               icon={Award}
               sub={topItem ? formatCurrency(topItem.revenue) : undefined}
+              iconClassName="bg-orange-50 text-orange-700"
             />
             <StatCard
               label="Total revenue"
               value={isLoading ? "…" : formatCurrency(summary?.total_revenue ?? 0)}
               icon={DollarSign}
+              iconClassName="bg-amber-50 text-amber-800"
             />
             <StatCard
               label="Units sold"
               value={isLoading ? "…" : String(summary?.total_units ?? 0)}
               icon={ShoppingCart}
+              iconClassName="bg-emerald-50 text-emerald-700"
             />
             <StatCard
               label="Products ranked"
               value={isLoading ? "…" : String(rows.length)}
               icon={TrendingUp}
+              iconClassName="bg-slate-100 text-slate-700"
             />
           </div>
 
-          <Card className="border-none bg-card/50 backdrop-blur-sm shadow-xl overflow-hidden">
-            <CardHeader>
-              <CardTitle>Rankings</CardTitle>
+          <Card className={CARD_SHELL}>
+            <CardHeader className="border-b border-border/60 pb-4">
+              <CardTitle className="text-base font-bold tracking-tight">Rankings</CardTitle>
               <p className="text-sm text-muted-foreground font-normal">
                 Delivered and completed orders{periodDays !== "0" ? ` · last ${periodDays} days` : ""}.
               </p>
@@ -174,19 +200,21 @@ export default function BestSellersReportPage() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm text-left">
-                  <thead className="bg-muted/50 text-muted-foreground font-medium border-y">
+                  <thead className="border-b border-border/60 text-muted-foreground">
                     <tr>
-                      <th className="px-6 py-4 w-14">#</th>
-                      {showRestaurantCol && <th className="px-6 py-4">Restaurant</th>}
-                      <th className="px-6 py-4">Product</th>
-                      <th className="px-6 py-4">Category</th>
-                      <th className="px-6 py-4 text-right">Qty sold</th>
-                      <th className="px-6 py-4 text-right">Orders</th>
-                      <th className="px-6 py-4 text-right">Revenue</th>
-                      <th className="px-6 py-4 text-right">Share</th>
+                      <th className="px-6 py-4 pl-5 w-14 text-xs font-semibold uppercase tracking-[0.06em]">#</th>
+                      {showRestaurantCol && (
+                        <th className="px-6 py-4 text-xs font-semibold uppercase tracking-[0.06em]">Restaurant</th>
+                      )}
+                      <th className="px-6 py-4 text-xs font-semibold uppercase tracking-[0.06em]">Product</th>
+                      <th className="px-6 py-4 text-xs font-semibold uppercase tracking-[0.06em]">Category</th>
+                      <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Qty sold</th>
+                      <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Orders</th>
+                      <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Revenue</th>
+                      <th className="px-6 py-4 pr-5 text-right text-xs font-semibold uppercase tracking-[0.06em]">Share</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y divide-border/50">
                     {isLoading && (
                       <tr>
                         <td colSpan={colSpan} className="px-6 py-12 text-center">
@@ -196,9 +224,12 @@ export default function BestSellersReportPage() {
                     )}
                     {!isLoading &&
                       rows.map((row) => (
-                        <tr key={`${row.restaurant_id}-${row.menu_item_id ?? row.item_name}`} className="hover:bg-muted/30">
-                          <td className="px-6 py-4">
-                            <Badge variant={row.rank <= 3 ? "default" : "secondary"} className="tabular-nums">
+                        <tr
+                          key={`${row.restaurant_id}-${row.menu_item_id ?? row.item_name}`}
+                          className="transition-colors hover:bg-muted/70"
+                        >
+                          <td className="px-6 py-4 pl-5">
+                            <Badge variant={row.rank <= 3 ? "default" : "secondary"} className="tabular-nums rounded-md">
                               {row.rank}
                             </Badge>
                           </td>
@@ -212,7 +243,7 @@ export default function BestSellersReportPage() {
                           <td className="px-6 py-4 text-right font-medium tabular-nums">
                             {formatCurrency(row.revenue)}
                           </td>
-                          <td className="px-6 py-4 text-right text-muted-foreground tabular-nums">
+                          <td className="px-6 py-4 pr-5 text-right text-muted-foreground tabular-nums">
                             {row.revenue_share_pct}%
                           </td>
                         </tr>
@@ -240,22 +271,30 @@ function StatCard({
   value,
   icon: Icon,
   sub,
+  iconClassName,
 }: {
   label: string;
   value: string;
   icon: React.ComponentType<{ className?: string }>;
   sub?: string;
+  iconClassName?: string;
 }) {
   return (
-    <Card className="bg-card/50 backdrop-blur-sm border-none shadow-lg">
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-lg font-bold mt-1 truncate">{value}</p>
-            {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
+    <Card className="rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(31,41,55,0.04),0_14px_36px_-14px_rgba(249,115,22,0.2)] overflow-hidden hover:-translate-y-0.5 hover:border-primary/35 transition-all duration-200">
+      <CardContent className="p-5 relative">
+        <div
+          className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rotate-12 rounded-3xl border-2 border-primary/15"
+          aria-hidden
+        />
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+            <p className="text-lg font-extrabold tracking-tight truncate">{value}</p>
+            {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
           </div>
-          <Icon className="h-6 w-6 text-primary flex-shrink-0" />
+          <div className={cn("p-3 rounded-2xl shrink-0 shadow-sm", iconClassName || "bg-primary/10 text-primary")}>
+            <Icon className="h-5 w-5" aria-hidden />
+          </div>
         </div>
       </CardContent>
     </Card>

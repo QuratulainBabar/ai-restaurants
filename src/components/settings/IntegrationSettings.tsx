@@ -108,11 +108,11 @@ export function IntegrationSettings() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Twilio */}
-        <Card>
+        <Card className="card-surface overflow-hidden">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Phone className="h-5 w-5" />
+              <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
+                <Phone className="h-5 w-5 text-primary" />
                 Twilio
               </CardTitle>
               {loading ? (
@@ -138,11 +138,11 @@ export function IntegrationSettings() {
         </Card>
 
         {/* ElevenLabs */}
-        <Card>
+        <Card className="card-surface overflow-hidden">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Mic className="h-5 w-5" />
+              <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
+                <Mic className="h-5 w-5 text-primary" />
                 ElevenLabs
               </CardTitle>
               {loading ? (
@@ -194,11 +194,11 @@ export function IntegrationSettings() {
         </Card>
 
         {/* Resend */}
-        <Card>
+        <Card className="card-surface overflow-hidden">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Mail className="h-5 w-5" />
+              <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
+                <Mail className="h-5 w-5 text-primary" />
                 Resend
               </CardTitle>
               {loading ? (
@@ -219,7 +219,7 @@ export function IntegrationSettings() {
         </Card>
 
         {/* Webhook Info Card */}
-        <Card className="border-dashed">
+        <Card className="card-surface overflow-hidden border-dashed">
           <CardHeader>
             <CardTitle className="text-sm font-medium">Webhook URLs</CardTitle>
             <CardDescription>Configure these in your ElevenLabs dashboard</CardDescription>

@@ -135,37 +135,51 @@ export default function Earnings() {
 
   if (error) {
     return (
-      <div className="p-8 text-center bg-destructive/10 text-destructive rounded-xl border border-destructive/20">
+      <div className="mx-auto max-w-[1400px] p-8 text-center bg-destructive/10 text-destructive rounded-2xl border border-destructive/20">
         <p className="font-bold">Error loading earnings</p>
         <p className="text-sm">{(error as Error).message}</p>
       </div>
     );
   }
 
+  const cardShell =
+    "rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden";
+
   return (
-    <div className="space-y-6 animate-fade-in pb-10">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground flex items-center gap-3">
-            <Wallet className="h-8 w-8 text-primary" />
-            Platform Earnings
-          </h1>
-          <p className="text-muted-foreground mt-1">Global revenue and commission analytics</p>
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <Wallet className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Platform Earnings</h1>
+            </div>
+            <p className="max-w-xl text-sm text-white/75">Global revenue and commission analytics</p>
+          </div>
+          <Select value={selectedRestaurantId} onValueChange={setSelectedRestaurantId}>
+            <SelectTrigger className="w-full md:w-[280px] rounded-xl border-white/40 bg-white/10 text-white hover:bg-white/15 [&>span]:text-white [&>svg]:text-white/70">
+              <SelectValue placeholder="Filter by restaurant" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Restaurants</SelectItem>
+              {restaurants.map((r) => (
+                <SelectItem key={r.restaurant_id} value={r.restaurant_id}>
+                  {r.restaurant_name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        <Select value={selectedRestaurantId} onValueChange={setSelectedRestaurantId}>
-          <SelectTrigger className="w-full md:w-[280px]">
-            <SelectValue placeholder="Filter by restaurant" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Restaurants</SelectItem>
-            {restaurants.map((r) => (
-              <SelectItem key={r.restaurant_id} value={r.restaurant_id}>
-                {r.restaurant_name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      </section>
 
       {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -176,6 +190,7 @@ export default function Earnings() {
           trend="+12.5%" 
           isPositive={true}
           description="Gross sales across all locations"
+          iconClassName="bg-orange-50 text-orange-700"
         />
         <StatCard 
           title="Admin Earnings" 
@@ -193,6 +208,7 @@ export default function Earnings() {
           trend="+14.1%" 
           isPositive={true}
           description="Net revenue for restaurant partners"
+          iconClassName="bg-emerald-50 text-emerald-700"
         />
         <StatCard 
           title="Total Orders" 
@@ -201,19 +217,19 @@ export default function Earnings() {
           trend="+20.4%" 
           isPositive={true}
           description="Completed deliveries"
+          iconClassName="bg-slate-100 text-slate-700"
         />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Revenue Distribution Chart */}
-        <Card className="lg:col-span-2 overflow-hidden border-none bg-card/50 backdrop-blur-sm shadow-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+        <Card className={cn(cardShell, "lg:col-span-2")}>
+          <CardHeader className="border-b border-border/60 pb-4">
+            <CardTitle className="text-base font-bold tracking-tight flex items-center gap-2">
               <BarChartIcon className="h-5 w-5 text-primary" />
               {selectedRestaurantId === "all" ? "Restaurant-wise Revenue" : `${selectedRestaurantName} Revenue`}
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-5">
             <div className="h-[400px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
@@ -234,15 +250,14 @@ export default function Earnings() {
           </CardContent>
         </Card>
 
-        {/* Share Breakdown Pie */}
-        <Card className="overflow-hidden border-none bg-card/50 backdrop-blur-sm shadow-xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+        <Card className={cardShell}>
+          <CardHeader className="border-b border-border/60 pb-4">
+            <CardTitle className="text-base font-bold tracking-tight flex items-center gap-2">
               <PieChartIcon className="h-5 w-5 text-primary" />
               {selectedRestaurantId === "all" ? "Profit Split" : `${selectedRestaurantName} Profit Split`}
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col items-center">
+          <CardContent className="flex flex-col items-center pt-5">
             <div className="h-[300px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -268,7 +283,7 @@ export default function Earnings() {
             </div>
             <div className="w-full space-y-3 mt-4">
               {pieData.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-lg bg-muted/30">
+                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-muted/30 border border-border/50">
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
                     <span className="text-sm font-medium">{item.name}</span>
@@ -281,37 +296,39 @@ export default function Earnings() {
         </Card>
       </div>
 
-      {/* Detailed Table */}
-      <Card className="border-none bg-card/50 backdrop-blur-sm shadow-xl overflow-hidden">
-        <CardHeader>
-          <CardTitle>Detailed Restaurant Earnings</CardTitle>
+      <Card className={cardShell}>
+        <CardHeader className="border-b border-border/60 pb-4">
+          <CardTitle className="text-base font-bold tracking-tight">Detailed Restaurant Earnings</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {displayedRestaurants.length} {displayedRestaurants.length === 1 ? "restaurant" : "restaurants"}
+          </p>
         </CardHeader>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-muted/50 text-muted-foreground font-medium border-y">
+              <thead className="border-b border-border/60 text-muted-foreground">
                 <tr>
-                  <th className="px-6 py-4">Restaurant</th>
-                  <th className="px-6 py-4">Commission</th>
-                  <th className="px-6 py-4 text-right">Orders</th>
-                  <th className="px-6 py-4 text-right">Total Sales</th>
-                  <th className="px-6 py-4 text-right">Admin Profit</th>
-                  <th className="px-6 py-4 text-right">Net Payout</th>
+                  <th className="px-6 py-4 pl-5 text-xs font-semibold uppercase tracking-[0.06em]">Restaurant</th>
+                  <th className="px-6 py-4 text-xs font-semibold uppercase tracking-[0.06em]">Commission</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Orders</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Total Sales</th>
+                  <th className="px-6 py-4 text-right text-xs font-semibold uppercase tracking-[0.06em]">Admin Profit</th>
+                  <th className="px-6 py-4 pr-5 text-right text-xs font-semibold uppercase tracking-[0.06em]">Net Payout</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <tbody className="divide-y divide-border/50">
                 {displayedRestaurants.map((r) => (
-                  <tr key={r.restaurant_id} className="hover:bg-muted/30 transition-colors group">
-                    <td className="px-6 py-4 font-semibold text-foreground">{r.restaurant_name}</td>
+                  <tr key={r.restaurant_id} className="hover:bg-muted/70 transition-colors group">
+                    <td className="px-6 py-4 pl-5 font-semibold text-foreground">{r.restaurant_name}</td>
                     <td className="px-6 py-4">
-                      <span className="px-2 py-1 rounded bg-primary/10 text-primary text-xs font-bold">
+                      <span className="px-2 py-1 rounded-md bg-primary/10 text-primary text-xs font-bold">
                         {r.commission_rate}%
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-right text-muted-foreground">{r.order_count}</td>
-                    <td className="px-6 py-4 text-right font-medium">{formatCurrency(r.total_sales)}</td>
-                    <td className="px-6 py-4 text-right text-primary font-bold">{formatCurrency(r.admin_earning)}</td>
-                    <td className="px-6 py-4 text-right text-status-available font-bold">{formatCurrency(r.restaurant_earning)}</td>
+                    <td className="px-6 py-4 text-right text-muted-foreground tabular-nums">{r.order_count}</td>
+                    <td className="px-6 py-4 text-right font-medium tabular-nums">{formatCurrency(r.total_sales)}</td>
+                    <td className="px-6 py-4 text-right text-primary font-bold tabular-nums">{formatCurrency(r.admin_earning)}</td>
+                    <td className="px-6 py-4 pr-5 text-right text-status-available font-bold tabular-nums">{formatCurrency(r.restaurant_earning)}</td>
                   </tr>
                 ))}
                 {displayedRestaurants.length === 0 && (
@@ -337,7 +354,8 @@ function StatCard({
   trend, 
   isPositive, 
   description,
-  highlight = false
+  highlight = false,
+  iconClassName,
 }: { 
   title: string; 
   value: string; 
@@ -346,20 +364,29 @@ function StatCard({
   isPositive: boolean; 
   description: string;
   highlight?: boolean;
+  iconClassName?: string;
 }) {
   return (
     <Card className={cn(
-      "border-none shadow-lg overflow-hidden transition-all duration-300 hover:-translate-y-1",
-      highlight ? "bg-primary text-primary-foreground" : "bg-card/50 backdrop-blur-sm"
+      "rounded-2xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 border-border/70",
+      highlight
+        ? "bg-primary text-primary-foreground shadow-[0_14px_36px_-14px_rgba(249,115,22,0.45)] border-transparent"
+        : "shadow-[0_1px_2px_rgba(31,41,55,0.04),0_14px_36px_-14px_rgba(249,115,22,0.2)] hover:border-primary/35"
     )}>
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <div className="space-y-2">
-            <p className={cn("text-xs font-bold uppercase tracking-wider", highlight ? "text-primary-foreground/80" : "text-muted-foreground")}>
+      <CardContent className="p-5 relative">
+        {!highlight && (
+          <div
+            className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rotate-12 rounded-3xl border-2 border-primary/15"
+            aria-hidden
+          />
+        )}
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="space-y-2 min-w-0">
+            <p className={cn("text-[11px] font-bold uppercase tracking-[0.1em]", highlight ? "text-primary-foreground/80" : "text-muted-foreground")}>
               {title}
             </p>
-            <p className="text-3xl font-black">{value}</p>
-            <div className="flex items-center gap-2">
+            <p className="text-2xl font-extrabold tracking-tight tabular-nums">{value}</p>
+            <div className="flex items-center gap-2 flex-wrap">
               <span className={cn(
                 "flex items-center gap-0.5 text-xs font-bold px-1.5 py-0.5 rounded-full",
                 highlight 
@@ -375,13 +402,13 @@ function StatCard({
             </div>
           </div>
           <div className={cn(
-            "p-3 rounded-2xl shadow-inner",
-            highlight ? "bg-white/20" : "bg-muted"
+            "p-3 rounded-2xl shrink-0 shadow-sm",
+            highlight ? "bg-white/20" : (iconClassName || "bg-primary/10 text-primary")
           )}>
-            <Icon className={cn("h-6 w-6", highlight ? "text-white" : "text-primary")} />
+            <Icon className={cn("h-5 w-5", highlight ? "text-white" : "")} />
           </div>
         </div>
-        <p className={cn("mt-4 text-[10px] italic", highlight ? "text-primary-foreground/70" : "text-muted-foreground/80")}>
+        <p className={cn("relative mt-4 text-[10px] italic", highlight ? "text-primary-foreground/70" : "text-muted-foreground/80")}>
           {description}
         </p>
       </CardContent>

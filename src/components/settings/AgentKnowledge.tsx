@@ -159,12 +159,12 @@ export function AgentKnowledge() {
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <Card className="card-surface overflow-hidden">
+      <CardHeader className="border-b border-border/60">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Book className="h-5 w-5" />
-            <CardTitle>Agent Knowledge Base</CardTitle>
+            <Book className="h-5 w-5 text-primary" />
+            <CardTitle className="text-base font-bold tracking-tight">Agent Knowledge Base</CardTitle>
           </div>
           <Dialog open={dialogOpen} onOpenChange={(open) => {
             setDialogOpen(open);

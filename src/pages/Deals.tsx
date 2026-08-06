@@ -5,11 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Plus, Tag, Trash2, Ticket } from "lucide-react";
+import { Pencil, Plus, Tag, Trash2, Ticket, Star, ChevronLeft, ChevronRight, ImagePlus, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/restaurant";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,9 +30,47 @@ interface Deal {
   price: number;
   original_price: number | null;
   image_url: string | null;
+  /** Ordered gallery; index 0 is primary (synced to image_url). */
+  gallery_urls?: string[] | null;
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;
+}
+
+const MAX_DEAL_IMAGES = 8;
+
+type DealImageDraft = {
+  id: string;
+  url?: string | null;
+  file?: File;
+  preview: string;
+};
+
+function normalizeGalleryUrls(urls: unknown): string[] {
+  if (!Array.isArray(urls)) return [];
+  return urls.filter((u): u is string => typeof u === "string" && u.trim().length > 0);
+}
+
+function hydrateDealImages(deal: Deal | null): DealImageDraft[] {
+  if (!deal) return [];
+  const gallery = normalizeGalleryUrls(deal.gallery_urls);
+  if (gallery.length) {
+    return gallery.map((url, i) => ({
+      id: `existing-${i}-${url}`,
+      url,
+      preview: resolveMediaUrl(url) || url,
+    }));
+  }
+  if (deal.image_url) {
+    return [
+      {
+        id: `existing-primary-${deal.image_url}`,
+        url: deal.image_url,
+        preview: resolveMediaUrl(deal.image_url) || deal.image_url,
+      },
+    ];
+  }
+  return [];
 }
 interface Discount { id: string; code: string; description: string | null; discount_type: string; discount_value: number; min_order_amount: number; max_uses: number | null; used_count: number; starts_at: string | null; ends_at: string | null; is_active: boolean }
 
@@ -80,7 +118,7 @@ function validateDealForm(form: Partial<Deal>): Partial<Record<DealFieldKey, str
 
 type DealClusterRow = Pick<
   Deal,
-  "id" | "restaurant_id" | "name" | "description" | "price" | "original_price" | "image_url" | "starts_at" | "ends_at" | "is_active"
+  "id" | "restaurant_id" | "name" | "description" | "price" | "original_price" | "image_url" | "gallery_urls" | "starts_at" | "ends_at" | "is_active"
 >;
 
 function dealPriceNorm(n: unknown): string {
@@ -192,7 +230,7 @@ export default function Deals() {
       const [{ data: allDeals }, { data: allRest }] = await Promise.all([
         supabase
           .from("deals")
-          .select("id, restaurant_id, name, description, price, original_price, image_url, starts_at, ends_at, is_active"),
+          .select("id, restaurant_id, name, description, price, original_price, image_url, gallery_urls, starts_at, ends_at, is_active"),
         supabase.from("restaurants").select("id, name"),
       ]);
       const rmap = new Map<string, string>(
@@ -262,6 +300,7 @@ export default function Deals() {
       price: Math.round(priceVal * 100) / 100,
       original_price,
       image_url: form.image_url ?? null,
+      gallery_urls: normalizeGalleryUrls(form.gallery_urls),
       starts_at: form.starts_at || null,
       ends_at: form.ends_at || null,
       is_active: form.is_active ?? true,
@@ -280,7 +319,7 @@ export default function Deals() {
         const oldFingerprint = dealIdentityKey(editDeal);
         const { data: allDeals, error: allErr } = await supabase
           .from("deals")
-          .select("id, restaurant_id, name, description, price, original_price, image_url, starts_at, ends_at, is_active");
+          .select("id, restaurant_id, name, description, price, original_price, image_url, gallery_urls, starts_at, ends_at, is_active");
         if (allErr) {
           toast({ variant: "destructive", title: "Failed", description: allErr.message });
           return;
@@ -382,56 +421,88 @@ export default function Deals() {
   }
   if (!restaurantId) {
     return (
-      <div className="rounded-lg border border-dashed bg-muted/20 p-8 text-center text-muted-foreground">
+      <div className="mx-auto max-w-[1400px] rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-muted-foreground">
         <p className="font-medium text-foreground">No restaurant selected</p>
         <p className="text-sm mt-1">Select or join a restaurant to manage deals.</p>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Tag className="h-6 w-6" />Deals & Offers</h1>
-          <p className="text-muted-foreground text-sm">Combo deals and promotional offers</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <DealsImportButton restaurantId={restaurantId} type="deals" onImported={() => void load()} />
-          <Dialog open={dealDialog} onOpenChange={(o) => { setDealDialog(o); if (!o) setEditDeal(null); }}>
-            <DialogTrigger asChild>
-              <Button type="button" onClick={() => setEditDeal(null)}>
-                <Plus className="h-4 w-4 mr-1" />New deal
-              </Button>
-            </DialogTrigger>
-            <DealForm
-              initial={editDeal}
-              initialRestaurantIds={editDeal ? dealRestaurantIdsMap[editDeal.id] ?? [editDeal.restaurant_id] : [restaurantId]}
-              restaurantName={restaurantName}
-              defaultRestaurantId={restaurantId}
-              showRestaurantPicker={isSuperAdmin}
-              restaurantPickerOptions={restaurantPickerList}
-              onSubmit={saveDeal}
-            />
-          </Dialog>
-        </div>
-      </div>
+  const cardShell =
+    "rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden";
 
-      <Card>
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <Tag className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Deals & Offers</h1>
+            </div>
+            <p className="max-w-xl text-sm text-white/75">Combo deals and promotional offers</p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <DealsImportButton
+              restaurantId={restaurantId}
+              type="deals"
+              onImported={() => void load()}
+              buttonClassName="rounded-xl border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            />
+            <Dialog open={dealDialog} onOpenChange={(o) => { setDealDialog(o); if (!o) setEditDeal(null); }}>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm"
+                  onClick={() => setEditDeal(null)}
+                >
+                  <Plus className="h-4 w-4 mr-1" />New deal
+                </Button>
+              </DialogTrigger>
+              <DealForm
+                initial={editDeal}
+                initialRestaurantIds={editDeal ? dealRestaurantIdsMap[editDeal.id] ?? [editDeal.restaurant_id] : [restaurantId]}
+                restaurantName={restaurantName}
+                defaultRestaurantId={restaurantId}
+                showRestaurantPicker={isSuperAdmin}
+                restaurantPickerOptions={restaurantPickerList}
+                onSubmit={saveDeal}
+              />
+            </Dialog>
+          </div>
+        </div>
+      </section>
+
+      <Card className={cardShell}>
+        <CardHeader className="border-b border-border/60 pb-4">
+          <CardTitle className="text-base font-bold tracking-tight">All deals</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {deals.length} {deals.length === 1 ? "deal" : "deals"}
+          </p>
+        </CardHeader>
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-sm min-w-[720px]">
-            <thead className="text-left bg-muted/50">
+            <thead className="text-left border-b border-border/60">
               <tr>
-                <th className="p-3 w-14">Image</th>
-                <th className="p-3">Name</th>
-                <th className="p-3 max-w-[200px]">Description</th>
-                <th className="p-3 whitespace-nowrap">Price</th>
-                <th className="p-3 whitespace-nowrap">Original</th>
-                <th className="p-3 whitespace-nowrap">Starts</th>
-                <th className="p-3 whitespace-nowrap">Ends</th>
-                <th className="p-3 whitespace-nowrap">Restaurants</th>
-                <th className="p-3">Status</th>
-                <th className="p-3 w-[100px]" />
+                <th className="p-3 pl-5 w-14 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Image</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Name</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground max-w-[200px]">Description</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Price</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Original</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Starts</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Ends</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Restaurants</th>
+                <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Status</th>
+                <th className="p-3 pr-5 w-[100px]" />
               </tr>
             </thead>
             <tbody>
@@ -443,17 +514,17 @@ export default function Deals() {
                 const tooltipTitle = restaurantNames.join(", ");
                 const imgSrc = resolveMediaUrl(d.image_url);
                 return (
-                  <tr key={d.id} className="border-t">
-                    <td className="p-2 align-middle">
+                  <tr key={d.id} className="border-t border-border/50 transition-colors hover:bg-muted/70">
+                    <td className="p-2 pl-5 align-middle">
                       {imgSrc ? (
-                        <img src={imgSrc} alt="" className="h-10 w-10 rounded object-cover border" />
+                        <img src={imgSrc} alt="" className="h-10 w-10 rounded-xl object-cover border border-border/60" />
                       ) : (
                         <span className="text-muted-foreground text-xs">—</span>
                       )}
                     </td>
-                    <td className="p-3 align-middle font-medium">{d.name}</td>
+                    <td className="p-3 align-middle font-semibold">{d.name}</td>
                     <td className="p-3 align-middle text-muted-foreground max-w-[220px] truncate" title={d.description || undefined}>{d.description || "—"}</td>
-                    <td className="p-3 align-middle whitespace-nowrap">{formatCurrency(d.price)}</td>
+                    <td className="p-3 align-middle whitespace-nowrap font-medium">{formatCurrency(d.price)}</td>
                     <td className="p-3 align-middle whitespace-nowrap text-muted-foreground">{d.original_price != null ? formatCurrency(d.original_price) : "—"}</td>
                     <td className="p-3 align-middle whitespace-nowrap text-muted-foreground">{fmtTableDate(d.starts_at)}</td>
                     <td className="p-3 align-middle whitespace-nowrap text-muted-foreground">{fmtTableDate(d.ends_at)}</td>
@@ -495,11 +566,12 @@ export default function Deals() {
                         <Badge variant="secondary">Inactive</Badge>
                       )}
                     </td>
-                    <td className="p-2 align-middle">
-                      <Button size="sm" variant="ghost" onClick={() => { setEditDeal(d); setDealDialog(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <td className="p-2 pr-4 align-middle">
+                      <Button size="sm" variant="ghost" className="rounded-xl" onClick={() => { setEditDeal(d); setDealDialog(true); }}><Pencil className="h-3.5 w-3.5" /></Button>
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="rounded-xl"
                         onClick={async () => {
                           if (!confirm("Delete?")) return;
                           let q = supabase.from("deals").delete().eq("id", d.id);
@@ -562,13 +634,14 @@ function DealForm({
       },
   );
   const [selectedRestaurantIds, setSelectedRestaurantIds] = useState<string[]>([defaultRestaurantId]);
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [images, setImages] = useState<DealImageDraft[]>(() => hydrateDealImages(initial));
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (initial) {
       setForm({ ...initial });
       setSelectedRestaurantIds(initialRestaurantIds.length ? initialRestaurantIds : [initial.restaurant_id]);
+      setImages(hydrateDealImages(initial));
     } else {
       setForm({
         name: "",
@@ -576,16 +649,26 @@ function DealForm({
         price: 0,
         original_price: null,
         image_url: null,
+        gallery_urls: [],
         starts_at: null,
         ends_at: null,
         is_active: true,
         restaurant_id: defaultRestaurantId,
       });
       setSelectedRestaurantIds([defaultRestaurantId]);
+      setImages([]);
     }
-    setImageFile(null);
     setFieldErrors({});
   }, [initial, defaultRestaurantId, initialRestaurantIds]);
+
+  useEffect(() => {
+    return () => {
+      for (const img of images) {
+        if (img.file && img.preview.startsWith("blob:")) URL.revokeObjectURL(img.preview);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const toggleRestaurantPick = (id: string) => {
     setSelectedRestaurantIds((prev) => {
@@ -602,15 +685,6 @@ function DealForm({
     .filter(Boolean)
     .join(", ");
 
-  const filePreview = imageFile ? URL.createObjectURL(imageFile) : null;
-  useEffect(() => {
-    return () => {
-      if (filePreview) URL.revokeObjectURL(filePreview);
-    };
-  }, [filePreview]);
-
-  const displayImageSrc = filePreview ?? resolveMediaUrl(form.image_url) ?? undefined;
-
   const clearFieldError = (key: DealFieldKey) => {
     setFieldErrors((fe) => {
       if (!fe[key]) return fe;
@@ -618,6 +692,92 @@ function DealForm({
       delete next[key];
       return next;
     });
+  };
+
+  const addImageFiles = (fileList: FileList | null) => {
+    if (!fileList?.length) return;
+    const remaining = MAX_DEAL_IMAGES - images.length;
+    if (remaining <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Image limit reached",
+        description: `You can upload up to ${MAX_DEAL_IMAGES} images.`,
+      });
+      return;
+    }
+    const incoming = Array.from(fileList).slice(0, remaining);
+    const next: DealImageDraft[] = [];
+    for (const file of incoming) {
+      if (!/^image\/(jpeg|png|gif|webp)$/i.test(file.type)) {
+        toast({
+          variant: "destructive",
+          title: "Invalid file type",
+          description: `${file.name} is not JPEG, PNG, GIF, or WebP.`,
+        });
+        continue;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: `${file.name} exceeds 5MB.`,
+        });
+        continue;
+      }
+      next.push({
+        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        preview: URL.createObjectURL(file),
+      });
+    }
+    if (next.length) setImages((prev) => [...prev, ...next]);
+  };
+
+  const removeImageAt = (index: number) => {
+    setImages((prev) => {
+      const target = prev[index];
+      if (target?.file && target.preview.startsWith("blob:")) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const moveImage = (index: number, dir: -1 | 1) => {
+    setImages((prev) => {
+      const to = index + dir;
+      if (to < 0 || to >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.splice(to, 0, item);
+      return copy;
+    });
+  };
+
+  const setPrimaryImage = (index: number) => {
+    if (index <= 0) return;
+    setImages((prev) => {
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.unshift(item);
+      return copy;
+    });
+  };
+
+  const uploadDealImageFile = async (file: File, token: string): Promise<string> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${getApiBase()}/api/uploads/deal-image`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(typeof j.error === "string" ? j.error : res.statusText);
+    }
+    if (!j.url || typeof j.url !== "string") {
+      throw new Error("Invalid response from server.");
+    }
+    return j.url;
   };
 
   const handleSave = async () => {
@@ -638,36 +798,37 @@ function DealForm({
 
     setUploading(true);
     try {
-      let image_url: string | null = form.image_url ?? null;
-      if (imageFile) {
+      let gallery_urls: string[] = [];
+      const needsUpload = images.some((img) => img.file);
+      if (needsUpload) {
         const token = getToken();
         if (!token) {
           toast({ variant: "destructive", title: "Not signed in", description: "Sign in to upload images." });
           return;
         }
-        const fd = new FormData();
-        fd.append("file", imageFile);
-        const res = await fetch(`${getApiBase()}/api/uploads/deal-image`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: fd,
-        });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          toast({ variant: "destructive", title: "Image upload failed", description: typeof j.error === "string" ? j.error : res.statusText });
-          return;
+        for (const img of images) {
+          if (img.file) {
+            gallery_urls.push(await uploadDealImageFile(img.file, token));
+          } else if (img.url) {
+            gallery_urls.push(img.url);
+          }
         }
-        if (!j.url || typeof j.url !== "string") {
-          toast({ variant: "destructive", title: "Upload failed", description: "Invalid response from server." });
-          return;
-        }
-        image_url = j.url;
+      } else {
+        gallery_urls = images.map((img) => img.url).filter((u): u is string => Boolean(u));
       }
-      const base: DealFormSubmit = { ...form, image_url };
+
+      const image_url = gallery_urls[0] ?? null;
+      const base: DealFormSubmit = { ...form, image_url, gallery_urls };
       if (!initial && showRestaurantPicker && selectedRestaurantIds.length) {
         base.restaurant_ids = selectedRestaurantIds;
       }
       await onSubmit(base);
+    } catch (e: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Image upload failed",
+        description: e instanceof Error ? e.message : String(e),
+      });
     } finally {
       setUploading(false);
     }
@@ -836,31 +997,130 @@ function DealForm({
           </div>
         </div>
         <div className="space-y-2">
-          <Label>Deal image</Label>
-          {displayImageSrc ? <img src={displayImageSrc} alt="" className="w-full h-32 object-cover rounded-md border" /> : null}
-          <Input
-            type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
-            className="cursor-pointer"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              setImageFile(f ?? null);
-            }}
-          />
-          {(form.image_url || imageFile) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setImageFile(null);
-                setForm((prev) => ({ ...prev, image_url: null }));
-              }}
-            >
-              Remove image
-            </Button>
+          <div className="flex items-center justify-between gap-2">
+            <Label>Deal images</Label>
+            <span className="text-xs text-muted-foreground">
+              {images.length}/{MAX_DEAL_IMAGES} · first is primary
+            </span>
+          </div>
+
+          {images.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {images.map((img, index) => (
+                <div
+                  key={img.id}
+                  className={cn(
+                    "relative group rounded-lg border overflow-hidden bg-muted/30",
+                    index === 0 && "ring-2 ring-primary border-primary",
+                  )}
+                >
+                  <img src={img.preview} alt="" className="h-24 w-full object-cover" />
+                  {index === 0 ? (
+                    <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                      <Star className="h-2.5 w-2.5 fill-current" />
+                      Primary
+                    </span>
+                  ) : (
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      Gallery
+                    </span>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-0.5 bg-gradient-to-t from-black/70 to-transparent p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <div className="flex gap-0.5">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-6 w-6"
+                        disabled={index === 0}
+                        title="Move left"
+                        onClick={() => moveImage(index, -1)}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-6 w-6"
+                        disabled={index === images.length - 1}
+                        title="Move right"
+                        onClick={() => moveImage(index, 1)}
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <div className="flex gap-0.5">
+                      {index > 0 ? (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-6 w-6"
+                          title="Set as primary"
+                          onClick={() => setPrimaryImage(index)}
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="destructive"
+                        className="h-6 w-6"
+                        title="Remove"
+                        onClick={() => removeImageAt(index)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
+              No images yet. Add up to {MAX_DEAL_IMAGES} photos.
+            </div>
           )}
-          <p className="text-xs text-muted-foreground">JPEG, PNG, GIF, or WebP — up to 5MB.</p>
+
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <label
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground",
+                images.length >= MAX_DEAL_IMAGES && "pointer-events-none opacity-50",
+              )}
+            >
+              <ImagePlus className="h-4 w-4" />
+              Add images
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                multiple
+                className="sr-only"
+                disabled={images.length >= MAX_DEAL_IMAGES}
+                onChange={(e) => {
+                  addImageFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {images.length > 0 ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => {
+                setImages((prev) => {
+                  for (const img of prev) {
+                    if (img.file && img.preview.startsWith("blob:")) URL.revokeObjectURL(img.preview);
+                  }
+                  return [];
+                });
+              }}>
+                Clear all
+              </Button>
+            ) : null}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            JPEG, PNG, GIF, or WebP — up to 5MB each. Max {MAX_DEAL_IMAGES} images. Reorder or star to set primary.
+          </p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>

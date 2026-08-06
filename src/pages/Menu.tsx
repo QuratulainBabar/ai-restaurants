@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogBody } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Pencil, Plus, Trash2, UtensilsCrossed, Layers, Loader2, LayoutGrid, ListTree, PlusSquare, RefreshCw, Boxes, Gauge, Search, X, FilterX, Eye } from "lucide-react";
+import { Pencil, Plus, Trash2, UtensilsCrossed, Layers, Loader2, LayoutGrid, ListTree, PlusSquare, RefreshCw, Boxes, Gauge, Search, X, FilterX, Eye, Star, ChevronLeft, ChevronRight, ImagePlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { formatCurrency } from "@/lib/restaurant";
@@ -34,6 +34,8 @@ interface MenuItem {
   description: string | null;
   price: number;
   image_url: string | null;
+  /** Ordered gallery; index 0 is primary (synced to image_url). */
+  gallery_urls?: string[] | null;
   is_available: boolean;
   prep_time_minutes: number;
   dietary_tags: string[];
@@ -41,6 +43,42 @@ interface MenuItem {
   track_inventory?: boolean;
   stock_quantity?: number | null;
   max_order_quantity?: number | null;
+}
+
+const MAX_ITEM_IMAGES = 8;
+
+type ItemImageDraft = {
+  id: string;
+  url?: string | null;
+  file?: File;
+  preview: string;
+};
+
+function normalizeGalleryUrls(urls: unknown): string[] {
+  if (!Array.isArray(urls)) return [];
+  return urls.filter((u): u is string => typeof u === "string" && u.trim().length > 0);
+}
+
+function hydrateItemImages(item: MenuItem | null): ItemImageDraft[] {
+  if (!item) return [];
+  const gallery = normalizeGalleryUrls(item.gallery_urls);
+  if (gallery.length) {
+    return gallery.map((url, i) => ({
+      id: `existing-${i}-${url}`,
+      url,
+      preview: resolveMediaUrl(url) || url,
+    }));
+  }
+  if (item.image_url) {
+    return [
+      {
+        id: `existing-primary-${item.image_url}`,
+        url: item.image_url,
+        preview: resolveMediaUrl(item.image_url) || item.image_url,
+      },
+    ];
+  }
+  return [];
 }
 interface MenuItemVariant { id: string; menu_item_id: string; name: string; price: number; sort_order: number; is_active: boolean }
 interface MenuAddon {
@@ -193,7 +231,7 @@ function MenuItemsTable({
                 <td className="py-3 px-4 align-middle font-medium">
                   <Link
                     to={`/menu/items/${it.id}`}
-                    className="text-foreground font-semibold hover:text-primary hover:underline underline-offset-2"
+                    className="text-foreground font-semibold hover:text-primary no-underline"
                   >
                     {it.name}
                   </Link>
@@ -639,6 +677,7 @@ export default function Menu() {
       description: form.description || null,
       price: Number(form.price) || 0,
       image_url: form.image_url ?? null,
+      gallery_urls: normalizeGalleryUrls(form.gallery_urls),
       is_available: form.is_available ?? true,
       prep_time_minutes: Number(form.prep_time_minutes) || 15,
       dietary_tags: form.dietary_tags || [],
@@ -866,115 +905,148 @@ export default function Menu() {
   }
   if (!restaurantId) {
     return (
-      <div className="rounded-lg border border-dashed bg-muted/20 p-8 text-center text-muted-foreground">
+      <div className="mx-auto max-w-[1400px] rounded-2xl border border-dashed bg-muted/20 p-8 text-center text-muted-foreground">
         <p className="font-medium text-foreground">No restaurant selected</p>
         <p className="text-sm mt-1">Menu and add-ons are per restaurant. Link your account to a restaurant, then open this page again.</p>
       </div>
     );
   }
 
+  const pageTitle = itemsTab
+    ? "Menu"
+    : categoriesTab
+      ? "Categories"
+      : subCategoriesTab
+        ? "Sub-categories"
+        : inventoryTab
+          ? "Inventory"
+          : maxOrderTab
+            ? "Max Order"
+            : "Add-ons";
+
+  const pageDescription = addonsTab
+    ? "Add-ons belong only to this restaurant. They never appear on another location’s menu. Link them to items from the Items tab when editing an item."
+    : categoriesTab
+      ? "Manage menu categories for this restaurant."
+      : subCategoriesTab
+        ? "Manage menu sub-categories for this restaurant."
+        : inventoryTab
+          ? "Track stock per item. When inventory hits zero, the item is marked unavailable."
+          : maxOrderTab
+            ? "Set the maximum quantity a customer can order per item. Leave blank for no limit."
+            : "Categories and items for this restaurant only.";
+
+  const PageIcon = itemsTab
+    ? UtensilsCrossed
+    : categoriesTab
+      ? LayoutGrid
+      : subCategoriesTab
+        ? ListTree
+        : inventoryTab
+          ? Boxes
+          : maxOrderTab
+            ? Gauge
+            : PlusSquare;
+
+  const cardShell =
+    "rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden";
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              {itemsTab ? <UtensilsCrossed className="h-6 w-6" /> :
-                categoriesTab ? <LayoutGrid className="h-6 w-6" /> :
-                  subCategoriesTab ? <ListTree className="h-6 w-6" /> :
-                    inventoryTab ? <Boxes className="h-6 w-6" /> :
-                      maxOrderTab ? <Gauge className="h-6 w-6" /> :
-                        <PlusSquare className="h-6 w-6" />}
-              {itemsTab ? "Menu" :
-                categoriesTab ? "Categories" :
-                  subCategoriesTab ? "Sub-categories" :
-                    inventoryTab ? "Inventory" :
-                      maxOrderTab ? "Max Order" :
-                        "Add-ons"}
-            </h1>
-            {isSuperAdmin ? (
-              <Badge variant="secondary" className="font-normal">
-                {restaurantFilterId === 'all' ? 'All Restaurants' : (restaurantMap[restaurantFilterId] || 'Loading...')}
-              </Badge>
-            ) : restaurantName ? (
-              <Badge variant="secondary" className="font-normal">
-                {restaurantName}
-              </Badge>
-            ) : null}
-            {addonsTab ? (
-              <Badge variant="outline" className="text-xs font-normal border-primary/40 text-primary">
-                This location only
-              </Badge>
-            ) : null}
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <PageIcon className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{pageTitle}</h1>
+            </div>
+            <p className="max-w-2xl text-sm text-white/75">{pageDescription}</p>
           </div>
-          <p className="text-muted-foreground text-sm max-w-2xl">
-            {addonsTab
-              ? "Add-ons belong only to this restaurant. They never appear on another location’s menu. Link them to items from the Items tab when editing an item."
-              : categoriesTab ? "Manage menu categories for this restaurant."
-                : subCategoriesTab ? "Manage menu sub-categories for this restaurant."
-                  : inventoryTab ? "Track stock per item. When inventory hits zero, the item is marked unavailable."
-                    : maxOrderTab ? "Set the maximum quantity a customer can order per item. Leave blank for no limit."
-                      : "Categories and items for this restaurant only."}
-          </p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          {itemsTab && restaurantId ? <MenuImportButton restaurantId={restaurantId} onImported={load} /> : null}
-          {categoriesTab && (
-            <Dialog open={catDialog} onOpenChange={(o) => { setCatDialog(o); if (!o) setEditCat(null); }}>
-              <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" />Add Category</Button></DialogTrigger>
-              <CategoryForm
-                initial={editCat}
-                onSubmit={saveCategory}
-                isSaving={isSaving}
-                isSuperAdmin={isSuperAdmin}
-                restaurantPickerOptions={restaurantPickerList}
+          <div className="flex gap-2 flex-wrap shrink-0">
+            {itemsTab && restaurantId ? (
+              <MenuImportButton
+                restaurantId={restaurantId}
+                onImported={load}
+                className="rounded-xl border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               />
-            </Dialog>
-          )}
-          {subCategoriesTab && (
-            <Dialog open={subCatDialog} onOpenChange={(o) => { setSubCatDialog(o); if (!o) setEditSubCat(null); }}>
-              <DialogTrigger asChild><Button><Plus className="h-4 w-4 mr-1" />Add Sub-category</Button></DialogTrigger>
-              <SubCategoryForm
-                initial={editSubCat}
-                categories={categories}
-                onSubmit={saveSubCategory}
-                isSaving={isSaving}
-                isSuperAdmin={isSuperAdmin}
-                restaurantPickerOptions={restaurantPickerList}
-              />
-            </Dialog>
-          )}
-          {itemsTab && (
+            ) : null}
+            {categoriesTab && (
+              <Dialog open={catDialog} onOpenChange={(o) => { setCatDialog(o); if (!o) setEditCat(null); }}>
+                <DialogTrigger asChild>
+                  <Button className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm">
+                    <Plus className="h-4 w-4 mr-1" />Add Category
+                  </Button>
+                </DialogTrigger>
+                <CategoryForm
+                  initial={editCat}
+                  onSubmit={saveCategory}
+                  isSaving={isSaving}
+                  isSuperAdmin={isSuperAdmin}
+                  restaurantPickerOptions={restaurantPickerList}
+                />
+              </Dialog>
+            )}
+            {subCategoriesTab && (
+              <Dialog open={subCatDialog} onOpenChange={(o) => { setSubCatDialog(o); if (!o) setEditSubCat(null); }}>
+                <DialogTrigger asChild>
+                  <Button className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm">
+                    <Plus className="h-4 w-4 mr-1" />Add Sub-category
+                  </Button>
+                </DialogTrigger>
+                <SubCategoryForm
+                  initial={editSubCat}
+                  categories={categories}
+                  onSubmit={saveSubCategory}
+                  isSaving={isSaving}
+                  isSuperAdmin={isSuperAdmin}
+                  restaurantPickerOptions={restaurantPickerList}
+                />
+              </Dialog>
+            )}
+            {itemsTab && (
+              <Button
+                className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm"
+                onClick={() => {
+                  setEditItem(null);
+                  setEditItemAddonIds([]);
+                  setItemDialog(true);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" />Add Item
+              </Button>
+            )}
+            {addonsTab && (
+              <Button
+                className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm"
+                onClick={() => {
+                  setEditAddon(null);
+                  setAddonDialog(true);
+                }}
+              >
+                <Plus className="h-4 w-4 mr-1" />Add Add-on
+              </Button>
+            )}
             <Button
-              onClick={() => {
-                setEditItem(null);
-                setEditItemAddonIds([]);
-                setItemDialog(true);
-              }}
+              variant="outline"
+              className="rounded-xl border-white/40 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              onClick={() => void triggerMenuSync()}
+              title="Sync menu & inventory to Synthflow (or ElevenLabs) AI agent"
             >
-              <Plus className="h-4 w-4 mr-1" />Add Item
+              <RefreshCw className="h-4 w-4 mr-1" />
+              Sync AI
             </Button>
-          )}
-          {addonsTab && (
-            <Button
-              onClick={() => {
-                setEditAddon(null);
-                setAddonDialog(true);
-              }}
-            >
-              <Plus className="h-4 w-4 mr-1" />Add Add-on
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            onClick={() => void triggerMenuSync()}
-            title="Sync menu & inventory to Synthflow (or ElevenLabs) AI agent"
-          >
-            <RefreshCw className="h-4 w-4 mr-1" />
-            Sync AI
-          </Button>
+          </div>
         </div>
-      </div>
+      </section>
 
       <Dialog open={itemDialog} onOpenChange={(o) => {
         setItemDialog(o);
@@ -1013,19 +1085,25 @@ export default function Menu() {
       {loading ? (
         <p className="text-muted-foreground">Loading…</p>
       ) : addonsTab ? (
-        <Card>
+        <Card className={cardShell}>
+          <CardHeader className="border-b border-border/60 pb-4">
+            <CardTitle className="text-base font-bold tracking-tight">Add-ons</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {displayedAddons.length} {displayedAddons.length === 1 ? "add-on" : "add-ons"}
+            </p>
+          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[520px]">
-                <thead className="text-left bg-muted/50">
+                <thead className="text-left border-b border-border/60">
                   <tr>
-                    <th className="p-3">Name</th>
-                    <th className="p-3 max-w-[200px]">Description</th>
-                    <th className="p-3 whitespace-nowrap">Price</th>
-                    <th className="p-3">Sort</th>
-                    <th className="p-3 whitespace-nowrap">Restaurants</th>
-                    <th className="p-3">Active</th>
-                    <th className="p-3 w-[100px]" />
+                    <th className="p-3 pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Name</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground max-w-[200px]">Description</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Price</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Sort</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Restaurants</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Active</th>
+                    <th className="p-3 pr-5 w-[100px]" />
                   </tr>
                 </thead>
                 <tbody>
@@ -1036,8 +1114,8 @@ export default function Menu() {
                       cluster?.restaurantNames?.length ? cluster.restaurantNames : restaurantName ? [restaurantName] : [];
                     const tooltipTitle = restaurantNames.join(", ");
                     return (
-                      <tr key={ad.id} className="border-t">
-                        <td className="p-3 font-medium">{ad.name}</td>
+                      <tr key={ad.id} className="border-t border-border/50 transition-colors hover:bg-muted/70">
+                        <td className="p-3 pl-5 font-semibold">{ad.name}</td>
                         <td className="p-3 text-muted-foreground truncate max-w-[200px]" title={ad.description || undefined}>{ad.description || "—"}</td>
                         <td className="p-3 whitespace-nowrap">{formatCurrency(ad.price)}</td>
                         <td className="p-3 text-muted-foreground">{ad.sort_order}</td>
@@ -1097,24 +1175,30 @@ export default function Menu() {
           </CardContent>
         </Card>
       ) : categoriesTab ? (
-        <Card>
+        <Card className={cardShell}>
+          <CardHeader className="border-b border-border/60 pb-4">
+            <CardTitle className="text-base font-bold tracking-tight">Categories</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {displayedCategories.length} {displayedCategories.length === 1 ? "category" : "categories"}
+            </p>
+          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left bg-muted/50">
+                <thead className="text-left border-b border-border/60">
                   <tr>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Description</th>
-                    <th className="p-3">Sort</th>
-                    {isSuperAdmin && <th className="p-3">Restaurant</th>}
-                    <th className="p-3">Active</th>
-                    <th className="p-3 w-[100px]" />
+                    <th className="p-3 pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Name</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Description</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Sort</th>
+                    {isSuperAdmin && <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Restaurant</th>}
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Active</th>
+                    <th className="p-3 pr-5 w-[100px]" />
                   </tr>
                 </thead>
                 <tbody>
                   {displayedCategories.map((cat) => (
-                    <tr key={cat.id} className="border-t">
-                      <td className="p-3 font-medium">{cat.name}</td>
+                    <tr key={cat.id} className="border-t border-border/50 transition-colors hover:bg-muted/70">
+                      <td className="p-3 pl-5 font-semibold">{cat.name}</td>
                       <td className="p-3 text-muted-foreground">{cat.description || "—"}</td>
                       <td className="p-3">{cat.sort_order}</td>
                       {isSuperAdmin && (
@@ -1137,25 +1221,32 @@ export default function Menu() {
           </CardContent>
         </Card>
       ) : subCategoriesTab ? (
-        <Card>
+        <Card className={cardShell}>
+          <CardHeader className="border-b border-border/60 pb-4">
+            <CardTitle className="text-base font-bold tracking-tight">Sub-categories</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {displayedSubCategories.length}{" "}
+              {displayedSubCategories.length === 1 ? "sub-category" : "sub-categories"}
+            </p>
+          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left bg-muted/50">
+                <thead className="text-left border-b border-border/60">
                   <tr>
-                    <th className="p-3">Name</th>
-                    <th className="p-3">Category</th>
-                    <th className="p-3">Description</th>
-                    <th className="p-3">Sort</th>
-                    {isSuperAdmin && <th className="p-3">Restaurant</th>}
-                    <th className="p-3">Active</th>
-                    <th className="p-3 w-[100px]" />
+                    <th className="p-3 pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Name</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Category</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Description</th>
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Sort</th>
+                    {isSuperAdmin && <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Restaurant</th>}
+                    <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Active</th>
+                    <th className="p-3 pr-5 w-[100px]" />
                   </tr>
                 </thead>
                 <tbody>
                   {displayedSubCategories.map((sc) => (
-                    <tr key={sc.id} className="border-t">
-                      <td className="p-3 font-medium">{sc.name}</td>
+                    <tr key={sc.id} className="border-t border-border/50 transition-colors hover:bg-muted/70">
+                      <td className="p-3 pl-5 font-semibold">{sc.name}</td>
                       <td className="p-3">{categories.find(c => c.id === sc.category_id)?.name || "—"}</td>
                       <td className="p-3 text-muted-foreground">{sc.description || "—"}</td>
                       <td className="p-3">{sc.sort_order}</td>
@@ -1185,16 +1276,22 @@ export default function Menu() {
               ⚠️ To track and edit stock levels, please select a specific restaurant using the filter dropdown above.
             </div>
           )}
-          <Card>
+          <Card className={cardShell}>
+            <CardHeader className="border-b border-border/60 pb-4">
+              <CardTitle className="text-base font-bold tracking-tight">Inventory</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {displayedItems.length} {displayedItems.length === 1 ? "item" : "items"}
+              </p>
+            </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm min-w-[640px]">
-                  <thead className="text-left bg-muted/50">
+                  <thead className="text-left border-b border-border/60">
                     <tr>
-                      <th className="p-3">Item</th>
-                      <th className="p-3">Track inventory</th>
-                      <th className="p-3 whitespace-nowrap">Stock</th>
-                      <th className="p-3">Status</th>
+                      <th className="p-3 pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Item</th>
+                      <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Track inventory</th>
+                      <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Stock</th>
+                      <th className="p-3 pr-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1212,8 +1309,8 @@ export default function Menu() {
                           ? "outline"
                           : "destructive";
                       return (
-                        <tr key={it.id} className="border-t">
-                          <td className="p-3 font-medium">{it.name}</td>
+                        <tr key={it.id} className="border-t border-border/50 transition-colors hover:bg-muted/70">
+                          <td className="p-3 pl-5 font-semibold">{it.name}</td>
                           <td className="p-3">
                             <div className="flex items-center gap-2">
                               <Switch
@@ -1249,7 +1346,7 @@ export default function Menu() {
                               <span className="text-muted-foreground">—</span>
                             )}
                           </td>
-                          <td className="p-3">
+                          <td className="p-3 pr-5">
                             <Badge
                               variant={statusVariant as "outline" | "secondary" | "destructive"}
                               className={tracked && stock > 0 ? "bg-green-500/15 text-green-700" : undefined}
@@ -1280,21 +1377,27 @@ export default function Menu() {
               ⚠️ To set and edit maximum order quantities, please select a specific restaurant using the filter dropdown above.
             </div>
           )}
-          <Card>
+          <Card className={cardShell}>
+            <CardHeader className="border-b border-border/60 pb-4">
+              <CardTitle className="text-base font-bold tracking-tight">Max Order</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                {displayedItems.length} {displayedItems.length === 1 ? "item" : "items"}
+              </p>
+            </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm min-w-[480px]">
-                  <thead className="text-left bg-muted/50">
+                  <thead className="text-left border-b border-border/60">
                     <tr>
-                      <th className="p-3">Item</th>
-                      <th className="p-3 whitespace-nowrap">Max per order</th>
-                      <th className="p-3">Limit</th>
+                      <th className="p-3 pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Item</th>
+                      <th className="p-3 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground whitespace-nowrap">Max per order</th>
+                      <th className="p-3 pr-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Limit</th>
                     </tr>
                   </thead>
                   <tbody>
                     {displayedItems.map((it) => (
-                      <tr key={it.id} className="border-t">
-                        <td className="p-3 font-medium">{it.name}</td>
+                      <tr key={it.id} className="border-t border-border/50 transition-colors hover:bg-muted/70">
+                        <td className="p-3 pl-5 font-semibold">{it.name}</td>
                         <td className="p-3">
                           <div className="flex items-center gap-2">
                             <Input
@@ -1310,7 +1413,7 @@ export default function Menu() {
                             {savingItemId === it.id ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /> : null}
                           </div>
                         </td>
-                        <td className="p-3 text-muted-foreground">
+                        <td className="p-3 pr-5 text-muted-foreground">
                           {it.max_order_quantity ? `Up to ${it.max_order_quantity}` : "Unlimited"}
                         </td>
                       </tr>
@@ -1329,8 +1432,8 @@ export default function Menu() {
           </Card>
         </div>
       ) : (
-        <Card className="border shadow-sm">
-          <CardHeader className="p-4 pb-3 border-b bg-card">
+        <Card className={cardShell}>
+          <CardHeader className="p-4 pb-3 border-b border-border/60 bg-card">
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
               {/* Search by name */}
               <div className="relative flex-1 max-w-md">
@@ -1339,7 +1442,7 @@ export default function Menu() {
                   placeholder="Search by product name..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 text-sm bg-background"
+                  className="pl-9 h-9 text-sm rounded-xl border-border/80 bg-muted/30"
                 />
                 {searchQuery && (
                   <button
@@ -1356,7 +1459,7 @@ export default function Menu() {
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Status filter */}
                 <Select value={statusFilter} onValueChange={setStatusFilter}>
-                  <SelectTrigger className="w-[130px] h-9 text-sm">
+                  <SelectTrigger className="w-[130px] h-9 text-sm rounded-xl border-border/80 bg-muted/30">
                     <SelectValue placeholder="Status" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1368,7 +1471,7 @@ export default function Menu() {
 
                 {/* Category filter */}
                 <Select value={categoryFilterId} onValueChange={setCategoryFilterId}>
-                  <SelectTrigger className="w-[160px] h-9 text-sm">
+                  <SelectTrigger className="w-[160px] h-9 text-sm rounded-xl border-border/80 bg-muted/30">
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -1384,7 +1487,7 @@ export default function Menu() {
                 {/* Restaurants filter for Super Admin */}
                 {isSuperAdmin && (
                   <Select value={restaurantFilterId} onValueChange={setRestaurantFilterId}>
-                    <SelectTrigger className="w-[160px] h-9 text-sm">
+                    <SelectTrigger className="w-[160px] h-9 text-sm rounded-xl border-border/80 bg-muted/30">
                       <SelectValue placeholder="Restaurants" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1404,7 +1507,7 @@ export default function Menu() {
                     variant="outline"
                     size="sm"
                     onClick={clearFilters}
-                    className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                    className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground rounded-xl"
                   >
                     <FilterX className="h-3.5 w-3.5 mr-1" />
                     Clear filters
@@ -1957,9 +2060,20 @@ function ItemForm({
   restaurantPickerOptions: { id: string; name: string }[];
 }) {
   const { toast } = useToast();
-  const [form, setForm] = useState<Partial<MenuItem>>(initial || { name: "", description: "", price: 0, is_available: true, prep_time_minutes: 15, dietary_tags: [], spice_level: 0 });
+  const [form, setForm] = useState<Partial<MenuItem>>(
+    initial || {
+      name: "",
+      description: "",
+      price: 0,
+      is_available: true,
+      prep_time_minutes: 15,
+      dietary_tags: [],
+      spice_level: 0,
+      gallery_urls: [],
+    },
+  );
   const [tagsText, setTagsText] = useState((initial?.dietary_tags || []).join(", "));
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [images, setImages] = useState<ItemImageDraft[]>(() => hydrateItemImages(initial));
   const [uploading, setUploading] = useState(false);
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(initialAddonIds);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>(initial?.restaurant_id ?? (isSuperAdmin && restaurantPickerOptions.length ? restaurantPickerOptions[0].id : ''));
@@ -1987,9 +2101,20 @@ function ItemForm({
   }, [addons, isSuperAdmin, selectedRestaurantId]);
 
   useEffect(() => {
-    setForm(initial || { name: "", description: "", price: 0, is_available: true, prep_time_minutes: 15, dietary_tags: [], spice_level: 0 });
+    setForm(
+      initial || {
+        name: "",
+        description: "",
+        price: 0,
+        is_available: true,
+        prep_time_minutes: 15,
+        dietary_tags: [],
+        spice_level: 0,
+        gallery_urls: [],
+      },
+    );
     setTagsText((initial?.dietary_tags || []).join(", "));
-    setImageFile(null);
+    setImages(hydrateItemImages(initial));
   }, [initial]);
 
   useEffect(() => {
@@ -2004,46 +2129,124 @@ function ItemForm({
     setSelectedAddonIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const filePreview = imageFile ? URL.createObjectURL(imageFile) : null;
-  useEffect(() => {
-    return () => {
-      if (filePreview) URL.revokeObjectURL(filePreview);
-    };
-  }, [filePreview]);
+  const addImageFiles = (fileList: FileList | null) => {
+    if (!fileList?.length) return;
+    const remaining = MAX_ITEM_IMAGES - images.length;
+    if (remaining <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Image limit reached",
+        description: `You can upload up to ${MAX_ITEM_IMAGES} images.`,
+      });
+      return;
+    }
+    const incoming = Array.from(fileList).slice(0, remaining);
+    const next: ItemImageDraft[] = [];
+    for (const file of incoming) {
+      if (!/^image\/(jpeg|png|gif|webp)$/i.test(file.type)) {
+        toast({
+          variant: "destructive",
+          title: "Invalid file type",
+          description: `${file.name} is not JPEG, PNG, GIF, or WebP.`,
+        });
+        continue;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          variant: "destructive",
+          title: "File too large",
+          description: `${file.name} exceeds 5MB.`,
+        });
+        continue;
+      }
+      next.push({
+        id: `new-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        file,
+        preview: URL.createObjectURL(file),
+      });
+    }
+    if (next.length) setImages((prev) => [...prev, ...next]);
+  };
 
-  const displayImageSrc = filePreview ?? resolveMediaUrl(form.image_url) ?? undefined;
+  const removeImageAt = (index: number) => {
+    setImages((prev) => {
+      const target = prev[index];
+      if (target?.file && target.preview.startsWith("blob:")) URL.revokeObjectURL(target.preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const moveImage = (index: number, dir: -1 | 1) => {
+    setImages((prev) => {
+      const to = index + dir;
+      if (to < 0 || to >= prev.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.splice(to, 0, item);
+      return copy;
+    });
+  };
+
+  const setPrimaryImage = (index: number) => {
+    if (index <= 0) return;
+    setImages((prev) => {
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.unshift(item);
+      return copy;
+    });
+  };
+
+  const uploadMenuItemImageFile = async (file: File, token: string): Promise<string> => {
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await fetch(`${getApiBase()}/api/uploads/menu-item-image`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(typeof j.error === "string" ? j.error : res.statusText);
+    }
+    if (!j.url || typeof j.url !== "string") {
+      throw new Error("Invalid response from server.");
+    }
+    return j.url;
+  };
 
   const handleSave = async () => {
     setUploading(true);
     try {
-      let image_url: string | null = form.image_url ?? null;
-      if (imageFile) {
+      let gallery_urls: string[] = [];
+      const needsUpload = images.some((img) => img.file);
+      if (needsUpload) {
         const token = getToken();
         if (!token) {
           toast({ variant: "destructive", title: "Not signed in", description: "Sign in to upload images." });
           return;
         }
-        const fd = new FormData();
-        fd.append("file", imageFile);
-        const res = await fetch(`${getApiBase()}/api/uploads/menu-item-image`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body: fd,
-        });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          toast({ variant: "destructive", title: "Image upload failed", description: typeof j.error === "string" ? j.error : res.statusText });
-          return;
+        for (const img of images) {
+          if (img.file) {
+            gallery_urls.push(await uploadMenuItemImageFile(img.file, token));
+          } else if (img.url) {
+            gallery_urls.push(img.url);
+          }
         }
-        if (!j.url || typeof j.url !== "string") {
-          toast({ variant: "destructive", title: "Upload failed", description: "Invalid response from server." });
-          return;
-        }
-        image_url = j.url;
+      } else {
+        gallery_urls = images.map((img) => img.url).filter((u): u is string => Boolean(u));
       }
-      const payload: any = { ...form, image_url, addon_ids: selectedAddonIds, variants };
+
+      const image_url = gallery_urls[0] ?? null;
+      const payload: any = { ...form, image_url, gallery_urls, addon_ids: selectedAddonIds, variants };
       if (isSuperAdmin) payload.restaurant_id = selectedRestaurantId;
       await onSubmit(payload);
+    } catch (e: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Image upload failed",
+        description: e instanceof Error ? e.message : String(e),
+      });
     } finally {
       setUploading(false);
     }
@@ -2111,31 +2314,136 @@ function ItemForm({
             <Input type="number" value={form.prep_time_minutes || 15} onChange={(e) => setForm({ ...form, prep_time_minutes: parseInt(e.target.value) || 15 })} />
           </div>
         </div>
-        <div className="form-field">
-          <Label>Item image</Label>
-          {displayImageSrc && (
-            <img src={displayImageSrc} alt="" className="w-full max-h-40 object-cover rounded-lg border border-zinc-200" />
+        <div className="form-field space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label>Item images</Label>
+            <span className="text-xs text-muted-foreground">
+              {images.length}/{MAX_ITEM_IMAGES} · first is primary
+            </span>
+          </div>
+
+          {images.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {images.map((img, index) => (
+                <div
+                  key={img.id}
+                  className={cn(
+                    "relative group rounded-lg border overflow-hidden bg-muted/30",
+                    index === 0 && "ring-2 ring-primary border-primary",
+                  )}
+                >
+                  <img src={img.preview} alt="" className="h-24 w-full object-cover" />
+                  {index === 0 ? (
+                    <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-primary-foreground">
+                      <Star className="h-2.5 w-2.5 fill-current" />
+                      Primary
+                    </span>
+                  ) : (
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      Gallery
+                    </span>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-0.5 bg-gradient-to-t from-black/70 to-transparent p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                    <div className="flex gap-0.5">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-6 w-6"
+                        disabled={index === 0}
+                        title="Move left"
+                        onClick={() => moveImage(index, -1)}
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="secondary"
+                        className="h-6 w-6"
+                        disabled={index === images.length - 1}
+                        title="Move right"
+                        onClick={() => moveImage(index, 1)}
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <div className="flex gap-0.5">
+                      {index > 0 ? (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="secondary"
+                          className="h-6 w-6"
+                          title="Set as primary"
+                          onClick={() => setPrimaryImage(index)}
+                        >
+                          <Star className="h-3.5 w-3.5" />
+                        </Button>
+                      ) : null}
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="destructive"
+                        className="h-6 w-6"
+                        title="Remove"
+                        onClick={() => removeImageAt(index)}
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-8 text-center text-sm text-muted-foreground">
+              No images yet. Add up to {MAX_ITEM_IMAGES} photos.
+            </div>
           )}
-          <Input
-            type="file"
-            accept="image/jpeg,image/png,image/gif,image/webp"
-            className="cursor-pointer"
-            onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-          />
-          {(form.image_url || imageFile) && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setImageFile(null);
-                setForm((prev) => ({ ...prev, image_url: null }));
-              }}
+
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <label
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground",
+                images.length >= MAX_ITEM_IMAGES && "pointer-events-none opacity-50",
+              )}
             >
-              Remove image
-            </Button>
-          )}
-          <p className="text-xs text-zinc-500">JPEG, PNG, GIF, or WebP — up to 5MB.</p>
+              <ImagePlus className="h-4 w-4" />
+              Add images
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                multiple
+                className="sr-only"
+                disabled={images.length >= MAX_ITEM_IMAGES}
+                onChange={(e) => {
+                  addImageFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            {images.length > 0 ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setImages((prev) => {
+                    for (const img of prev) {
+                      if (img.file && img.preview.startsWith("blob:")) URL.revokeObjectURL(img.preview);
+                    }
+                    return [];
+                  });
+                }}
+              >
+                Clear all
+              </Button>
+            ) : null}
+          </div>
+          <p className="text-xs text-zinc-500">
+            JPEG, PNG, GIF, or WebP — up to 5MB each. Max {MAX_ITEM_IMAGES} images. Reorder or star to set primary.
+          </p>
         </div>
         <div className="form-field">
           <Label>Dietary tags (comma separated)</Label>

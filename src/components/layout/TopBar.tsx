@@ -59,13 +59,13 @@ export function TopBar() {
   const displayName = profile?.full_name || "User";
 
   return (
-    <header className="sticky top-0 z-30 h-16 border-b border-border/70 bg-background/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/80 backdrop-blur-xl">
       <div className="flex h-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div ref={containerRef} className="relative w-full max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-[1]" />
+        <div ref={containerRef} className="relative w-full max-w-xl flex-1 mx-auto sm:mx-0">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none z-[1]" />
           <Input
             placeholder="Search"
-            className="pl-10 h-10 rounded-lg border border-border/80 bg-card/80 shadow-none focus-visible:ring-2 focus-visible:ring-primary/25"
+            className="pl-11 h-11 rounded-full border-0 bg-muted/70 shadow-none focus-visible:ring-2 focus-visible:ring-primary/20 placeholder:text-muted-foreground/70"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -88,7 +88,7 @@ export function TopBar() {
             <div
               id={listId}
               role="listbox"
-              className="absolute left-0 right-0 top-full mt-2 max-h-72 overflow-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-xl z-[70] animate-rise"
+              className="absolute left-0 right-0 top-full mt-2 max-h-72 overflow-auto rounded-2xl border border-border bg-popover text-popover-foreground shadow-xl z-[70] animate-rise"
             >
               {results.length === 0 ? (
                 <p className="px-3 py-6 text-sm text-center text-muted-foreground">No pages match your search.</p>
@@ -99,7 +99,7 @@ export function TopBar() {
                       <button
                         type="button"
                         className={cn(
-                          "w-full text-left rounded-lg px-3 py-2.5 text-sm outline-none",
+                          "w-full text-left rounded-xl px-3 py-2.5 text-sm outline-none",
                           "hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground",
                         )}
                         onMouseDown={(e) => e.preventDefault()}
@@ -116,8 +116,8 @@ export function TopBar() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="[&_button]:rounded-lg [&_button]:bg-card [&_button]:border [&_button]:border-border/80 [&_button]:text-foreground [&_button]:hover:bg-muted [&_button]:shadow-sm">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div className="[&_button]:rounded-full [&_button]:bg-card [&_button]:border [&_button]:border-border/70 [&_button]:text-foreground [&_button]:hover:bg-muted [&_button]:shadow-sm [&_button]:h-10 [&_button]:w-10">
             <OrderNotificationBell />
           </div>
 
@@ -125,11 +125,11 @@ export function TopBar() {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
-                className="flex items-center gap-2.5 h-10 rounded-lg border border-border/80 bg-card/80 pl-1.5 pr-2.5 hover:bg-card"
+                className="flex items-center gap-2.5 h-11 rounded-full border border-border/70 bg-card pl-1.5 pr-3 hover:bg-card shadow-sm"
               >
-                <Avatar className="h-8 w-8 ring-2 ring-primary/15">
+                <Avatar className="h-8 w-8 ring-2 ring-primary/20">
                   <AvatarImage key={profile?.avatar_url || "default"} src={profile?.avatar_url || undefined} />
-                  <AvatarFallback className="bg-primary/10 text-primary text-sm font-semibold">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-semibold">
                     {displayName.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || "U"}
                   </AvatarFallback>
                 </Avatar>

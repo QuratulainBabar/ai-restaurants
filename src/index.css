@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -9,7 +9,7 @@
 @layer base {
   :root {
     /* Warm paper canvas */
-    --background: 30 24% 97%;
+    --background: 32 30% 97%;
     --foreground: 217 28% 17%; /* #1F2937 charcoal */
 
     --card: 0 0% 100%;
@@ -25,8 +25,8 @@
     --secondary: 30 22% 94%;
     --secondary-foreground: 217 28% 17%;
 
-    --muted: 30 16% 93%;
-    --muted-foreground: 217 14% 40%;
+    --muted: 30 18% 94%;
+    --muted-foreground: 217 14% 42%;
 
     --accent: 25 92% 95%;
     --accent-foreground: 20 90% 32%;
@@ -34,11 +34,11 @@
     --destructive: 4 84% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 14% 88%;
-    --input: 30 12% 84%;
+    --border: 30 14% 90%;
+    --input: 30 12% 86%;
     --ring: 25 95% 53%;
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
 
     --status-available: 152 65% 36%;
     --status-on-call: 25 95% 53%;
@@ -51,32 +51,32 @@
     --priority-high: 25 95% 53%;
     --priority-urgent: 4 84% 52%;
 
-    /* Charcoal sidebar — #1F2937 */
-    --sidebar-background: 217 28% 17%;
-    --sidebar-foreground: 30 12% 88%;
+    /* White sidebar (matches reference) */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 220 20% 20%;
     --sidebar-primary: 25 95% 53%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 24% 22%;
-    --sidebar-accent-foreground: 30 20% 96%;
-    --sidebar-border: 217 22% 22%;
+    --sidebar-accent: 25 95% 96%;
+    --sidebar-accent-foreground: 25 90% 40%;
+    --sidebar-border: 30 15% 90%;
     --sidebar-ring: 25 95% 53%;
 
     --gradient-primary: linear-gradient(135deg, hsl(25 95% 53%) 0%, hsl(18 92% 48%) 55%, hsl(32 96% 50%) 100%);
     --gradient-success: linear-gradient(135deg, hsl(152 65% 36%) 0%, hsl(160 55% 38%) 100%);
     --gradient-warning: linear-gradient(135deg, hsl(38 96% 48%) 0%, hsl(25 95% 53%) 100%);
     --gradient-dark: linear-gradient(165deg, hsl(217 28% 17%) 0%, hsl(220 30% 12%) 55%, hsl(222 32% 9%) 100%);
+    /* Warm orange welcome banner (reference) */
     --gradient-hero: linear-gradient(
-      118deg,
-      hsl(217 28% 14%) 0%,
-      hsl(217 28% 17%) 28%,
-      hsl(20 55% 28%) 62%,
-      hsl(25 90% 42%) 100%
+      105deg,
+      hsl(22 95% 48%) 0%,
+      hsl(25 95% 53%) 42%,
+      hsl(18 90% 45%) 78%,
+      hsl(12 85% 42%) 100%
     );
     --canvas-pattern:
-      radial-gradient(ellipse 75% 48% at 100% -18%, hsl(25 95% 70% / 0.28), transparent 58%),
-      radial-gradient(ellipse 55% 42% at -8% 28%, hsl(30 60% 88% / 0.55), transparent 52%),
-      radial-gradient(ellipse 40% 30% at 70% 100%, hsl(217 28% 40% / 0.06), transparent 55%),
-      linear-gradient(180deg, hsl(30 24% 97%) 0%, hsl(28 20% 95%) 100%);
+      radial-gradient(ellipse 70% 45% at 100% -12%, hsl(25 95% 70% / 0.18), transparent 55%),
+      radial-gradient(ellipse 50% 40% at -6% 20%, hsl(30 50% 90% / 0.45), transparent 50%),
+      linear-gradient(180deg, hsl(32 30% 97%) 0%, hsl(30 22% 96%) 100%);
   }
 
   .dark {
@@ -151,6 +151,10 @@
     background: var(--gradient-hero);
   }
 
+  .font-hero-script {
+    font-family: 'Great Vibes', cursive;
+  }
+
   .canvas-atmosphere {
     background: var(--canvas-pattern);
   }
@@ -215,7 +219,7 @@
   }
 
   .card-surface {
-    @apply rounded-xl border border-border/80 bg-card shadow-[0_1px_2px_rgba(31,41,55,0.05),0_10px_28px_-12px_rgba(249,115,22,0.14)];
+    @apply rounded-2xl border border-border/70 bg-card shadow-[0_1px_2px_rgba(31,41,55,0.04),0_12px_32px_-14px_rgba(249,115,22,0.16)];
   }
 
   .form-section {

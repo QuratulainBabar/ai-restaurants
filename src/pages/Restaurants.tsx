@@ -1,21 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogBody } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Store, Plus, Pencil, Trash2, Sparkles, Phone, Bot, Settings, Pause, Play, Eye } from "lucide-react";
+import { Store, Plus, Pencil, Trash2, Sparkles, Phone, Bot, Settings, Pause, Play, Eye, Search, Check, CircleCheck, CirclePause } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getApiBase, resolveMediaUrl } from "@/lib/apiBase";
 import { getToken } from "@/lib/authStorage";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { StatsCard } from "@/components/dashboard/StatsCard";
 
 interface Restaurant {
   id: string; name: string; slug: string; phone: string | null;
@@ -34,6 +35,70 @@ interface Restaurant {
   allows_delivery: boolean;
   allows_pickup: boolean;
   cuisines?: string[];
+}
+
+const POPULAR_CUISINES = [
+  "Italian",
+  "Chinese",
+  "Indian",
+  "Greek",
+  "Japanese",
+  "Thai",
+  "French",
+  "Spanish",
+  "Turkish",
+  "German",
+] as const;
+
+const CUISINE_EMOJI: Record<string, string> = {
+  italian: "🍝",
+  chinese: "🥡",
+  indian: "🍛",
+  greek: "🥗",
+  japanese: "🍣",
+  thai: "🍜",
+  french: "🥐",
+  spanish: "🥘",
+  turkish: "🥙",
+  german: "🥨",
+  american: "🍔",
+  arabian: "🫖",
+  arabic: "🫖",
+  argentinian: "🥩",
+  asian: "🥢",
+  bbq: "🍖",
+  belgian: "🧇",
+  brazilian: "🇧🇷",
+  british: "🐟",
+  caribbean: "🏝️",
+  desserts: "🍰",
+  egyptian: "🇪🇬",
+  european: "🧀",
+  healthy: "🥗",
+  hungarian: "🍲",
+  korean: "🇰🇷",
+  mediterranean: "🫒",
+  mexican: "🌮",
+  "middle eastern": "🧆",
+  mongolian: "🍖",
+  peruvian: "🍋",
+  pakistani: "🍛",
+  seafood: "🦞",
+  vegetarian: "🥦",
+  vegan: "🌱",
+  "fast food": "🍟",
+};
+
+function cuisineEmoji(name: string): string {
+  return CUISINE_EMOJI[name.trim().toLowerCase()] || "🍽️";
+}
+
+function titleCaseCuisine(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w))
+    .join(" ");
 }
 
 type Mode = { kind: "create" } | { kind: "edit"; restaurant: Restaurant };
@@ -156,7 +221,11 @@ export default function Restaurants() {
   const [form, setForm] = useState(emptyForm);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
-  const [cuisinesView, setCuisinesView] = useState<{ name: string; cuisines: string[] } | null>(null);
+  const [cuisinesView, setCuisinesView] = useState<{ id: string; name: string; cuisines: string[] } | null>(null);
+  const [cuisineCatalog, setCuisineCatalog] = useState<string[]>([]);
+  const [cuisineDraft, setCuisineDraft] = useState<string[]>([]);
+  const [cuisineSearch, setCuisineSearch] = useState("");
+  const [savingCuisines, setSavingCuisines] = useState(false);
   /** In create flow: after user edits slug, stop overwriting from name. */
   const slugManualRef = useRef(false);
 
@@ -168,6 +237,83 @@ export default function Restaurants() {
       if (coverPreview) URL.revokeObjectURL(coverPreview);
     };
   }, [logoPreview, coverPreview]);
+
+  useEffect(() => {
+    if (!cuisinesView) {
+      setCuisineSearch("");
+      setCuisineDraft([]);
+      return;
+    }
+    setCuisineDraft(cuisinesView.cuisines.map(titleCaseCuisine));
+    setCuisineSearch("");
+    void (async () => {
+      const { data, error } = await supabase.from("cuisines").select("name").order("name");
+      if (error) {
+        console.error(error);
+        return;
+      }
+      const names = ((data as { name: string }[]) ?? []).map((c) => titleCaseCuisine(c.name));
+      const merged = new Set([...POPULAR_CUISINES, ...names, ...cuisinesView.cuisines.map(titleCaseCuisine)]);
+      setCuisineCatalog([...merged].sort((a, b) => a.localeCompare(b)));
+    })();
+  }, [cuisinesView]);
+
+  const filteredCuisineCatalog = useMemo(() => {
+    const q = cuisineSearch.trim().toLowerCase();
+    if (!q) return cuisineCatalog;
+    return cuisineCatalog.filter((c) => c.toLowerCase().includes(q));
+  }, [cuisineCatalog, cuisineSearch]);
+
+  const popularCuisineOptions = useMemo(() => {
+    const popularSet = new Set(POPULAR_CUISINES.map((c) => c.toLowerCase()));
+    return filteredCuisineCatalog.filter((c) => popularSet.has(c.toLowerCase()));
+  }, [filteredCuisineCatalog]);
+
+  const allCuisineOptions = useMemo(() => {
+    const popularSet = new Set(POPULAR_CUISINES.map((c) => c.toLowerCase()));
+    return filteredCuisineCatalog.filter((c) => !popularSet.has(c.toLowerCase()));
+  }, [filteredCuisineCatalog]);
+
+  const cuisineDraftSet = useMemo(
+    () => new Set(cuisineDraft.map((c) => c.toLowerCase())),
+    [cuisineDraft],
+  );
+
+  const toggleCuisineDraft = (name: string) => {
+    const key = name.toLowerCase();
+    setCuisineDraft((prev) => {
+      const exists = prev.some((c) => c.toLowerCase() === key);
+      if (exists) return prev.filter((c) => c.toLowerCase() !== key);
+      return [...prev, titleCaseCuisine(name)];
+    });
+  };
+
+  const selectAllVisibleCuisines = () => {
+    setCuisineDraft((prev) => {
+      const map = new Map(prev.map((c) => [c.toLowerCase(), c]));
+      for (const c of filteredCuisineCatalog) map.set(c.toLowerCase(), c);
+      return [...map.values()];
+    });
+  };
+
+  const saveCuisineSelection = async () => {
+    if (!cuisinesView) return;
+    setSavingCuisines(true);
+    try {
+      await syncRestaurantCuisines(cuisinesView.id, cuisineDraft);
+      toast({ title: "Cuisines updated" });
+      setCuisinesView(null);
+      void load();
+    } catch (e: unknown) {
+      toast({
+        variant: "destructive",
+        title: "Failed to save cuisines",
+        description: e instanceof Error ? e.message : String(e),
+      });
+    } finally {
+      setSavingCuisines(false);
+    }
+  };
 
   const displayLogoSrc = logoPreview ?? resolveMediaUrl(form.logo_url) ?? undefined;
   const displayCoverSrc = coverPreview ?? resolveMediaUrl(form.cover_image_url) ?? undefined;
@@ -540,18 +686,44 @@ export default function Restaurants() {
 
   const isEdit = mode?.kind === "edit";
 
+  const activeCount = useMemo(() => list.filter((r) => r.is_active).length, [list]);
+  const inactiveCount = useMemo(() => list.filter((r) => !r.is_active).length, [list]);
+
+  const cardShell =
+    "rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden";
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-start flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2"><Store className="h-6 w-6" />Restaurants</h1>
-          <p className="text-muted-foreground text-sm">Each restaurant has one dashboard owner. Provision tenants and manage their login here.</p>
-        </div>
-        <Dialog open={!!mode} onOpenChange={(o) => { if (!o) closeDialog(); }}>
-          <DialogTrigger asChild>
-            <Button onClick={openCreate}><Plus className="h-4 w-4 mr-2" />New restaurant</Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <Store className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Restaurants</h1>
+            </div>
+            <p className="max-w-xl text-sm text-white/75">
+              Each restaurant has one dashboard owner. Provision tenants and manage their login here.
+            </p>
+          </div>
+          <Dialog open={!!mode} onOpenChange={(o) => { if (!o) closeDialog(); }}>
+            <DialogTrigger asChild>
+              <Button
+                className="rounded-xl bg-white text-foreground hover:bg-white/90 shadow-sm shrink-0 font-semibold"
+                onClick={openCreate}
+              >
+                <Plus className="h-4 w-4 mr-2" />New restaurant
+              </Button>
+            </DialogTrigger>
+          <DialogContent className="max-w-2xl rounded-2xl">
             <DialogHeader>
               <DialogTitle>{isEdit ? "Edit restaurant" : "Create restaurant"}</DialogTitle>
             </DialogHeader>
@@ -851,45 +1023,99 @@ export default function Restaurants() {
 
             </DialogBody>
             <DialogFooter>
-              <Button onClick={submit} className="w-full sm:w-auto" disabled={submitting}>
+              <Button onClick={submit} className="w-full sm:w-auto rounded-xl" disabled={submitting}>
                 {submitting ? "Saving..." : isEdit ? "Save changes" : "Create restaurant"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+        </div>
+      </section>
+
+      {!loading && list.length > 0 && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatsCard
+            title="Total restaurants"
+            value={list.length}
+            icon={Store}
+            iconClassName="bg-orange-50 text-orange-700"
+          />
+          <StatsCard
+            title="Active"
+            value={activeCount}
+            icon={CircleCheck}
+            iconClassName="bg-emerald-50 text-emerald-700"
+          />
+          <StatsCard
+            title="Inactive"
+            value={inactiveCount}
+            icon={CirclePause}
+            iconClassName="bg-slate-100 text-slate-700"
+          />
+        </div>
+      )}
 
       {loading ? (
         <p className="text-muted-foreground text-sm">Loading…</p>
       ) : list.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-muted-foreground">No restaurants yet</CardContent>
+        <Card className={cardShell}>
+          <CardContent className="py-14 text-center">
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+              <Store className="h-7 w-7" aria-hidden />
+            </div>
+            <p className="text-sm font-medium text-foreground">No restaurants yet</p>
+            <p className="mt-1 text-xs text-muted-foreground">Create your first restaurant to get started.</p>
+          </CardContent>
         </Card>
       ) : (
-        <Card>
+        <Card className={cardShell}>
+          <CardHeader className="border-b border-border/60 pb-4">
+            <CardTitle className="text-base font-bold tracking-tight">All restaurants</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {list.length} {list.length === 1 ? "location" : "locations"}
+            </p>
+          </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Owner login</TableHead>
-                    <TableHead>Cuisines</TableHead>
-                    <TableHead className="text-right w-[168px]">Actions</TableHead>
+                  <TableRow className="hover:bg-transparent border-border/60">
+                    <TableHead className="pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Name</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Status</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Owner login</TableHead>
+                    <TableHead className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Cuisines</TableHead>
+                    <TableHead className="pr-5 text-right w-[168px] text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {list.map((r) => (
-                    <TableRow key={r.id}>
-                      <TableCell>
-                        <div className="font-medium">{r.name}</div>
-                        <code className="text-xs text-muted-foreground">/{r.slug}</code>
+                    <TableRow key={r.id} className="border-border/50 transition-colors hover:bg-muted/70">
+                      <TableCell className="pl-5">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-600 overflow-hidden border border-orange-100">
+                            {r.logo_url ? (
+                              <img
+                                src={resolveMediaUrl(r.logo_url) || r.logo_url}
+                                alt=""
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Store className="h-4 w-4" aria-hidden />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-semibold text-foreground truncate">{r.name}</div>
+                            <code className="text-xs text-muted-foreground">/{r.slug}</code>
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell>
                         <Badge 
                           variant={r.is_active ? "default" : "secondary"}
-                          className={cn(r.is_active ? "bg-green-500/10 text-green-600 border-green-500/20" : "")}
+                          className={cn(
+                            "rounded-full font-medium",
+                            r.is_active ? "bg-green-500/10 text-green-600 border-green-500/20 hover:bg-green-500/10" : ""
+                          )}
                         >
                           {r.is_active ? "Active" : "Inactive"}
                         </Badge>
@@ -903,7 +1129,7 @@ export default function Restaurants() {
                             type="button"
                             variant="link"
                             className="h-auto p-0 text-xs font-medium text-primary no-underline hover:no-underline"
-                            onClick={() => setCuisinesView({ name: r.name, cuisines: r.cuisines ?? [] })}
+                            onClick={() => setCuisinesView({ id: r.id, name: r.name, cuisines: r.cuisines ?? [] })}
                           >
                             View Cuisines
                           </Button>
@@ -911,37 +1137,37 @@ export default function Restaurants() {
                           <span className="text-muted-foreground text-xs">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="pr-5 text-right">
                         <div className="flex justify-end gap-1">
                           <Button
                             asChild
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 rounded-full hover:bg-primary/10 hover:text-primary"
+                            className="h-8 w-8 rounded-xl hover:bg-primary/10 hover:text-primary"
                             title="Details"
                           >
                             <Link to={`/restaurants/${r.id}/details`}>
                               <Eye className="h-4 w-4" />
                             </Link>
                           </Button>
-                          <Button asChild size="icon" variant="ghost" className="h-8 w-8 rounded-full hover:bg-primary/10 hover:text-primary" title="Configure">
+                          <Button asChild size="icon" variant="ghost" className="h-8 w-8 rounded-xl hover:bg-primary/10 hover:text-primary" title="Configure">
                             <Link to={`/restaurants/${r.id}/configuration`}>
                               <Settings className="h-4 w-4" />
                             </Link>
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full hover:bg-primary/10 hover:text-primary" onClick={() => openEdit(r)} title="Edit">
+                          <Button size="icon" variant="ghost" className="h-8 w-8 rounded-xl hover:bg-primary/10 hover:text-primary" onClick={() => openEdit(r)} title="Edit">
                             <Pencil className="h-4 w-4" />
                           </Button>
                           <Button 
                             size="icon" 
                             variant="ghost" 
-                            className="h-8 w-8 rounded-full"
+                            className="h-8 w-8 rounded-xl"
                             onClick={() => toggleActive(r)} 
                             title={r.is_active ? "Pause" : "Resume"}
                           >
                             {r.is_active ? <Pause className="h-4 w-4 text-orange-500" /> : <Play className="h-4 w-4 text-green-500" />}
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full text-destructive hover:bg-destructive/10" onClick={() => removeRestaurant(r)} title="Delete">
+                          <Button size="icon" variant="ghost" className="h-8 w-8 rounded-xl text-destructive hover:bg-destructive/10" onClick={() => removeRestaurant(r)} title="Delete">
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -956,28 +1182,138 @@ export default function Restaurants() {
       )}
 
       <Dialog open={!!cuisinesView} onOpenChange={(open) => { if (!open) setCuisinesView(null); }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cuisines</DialogTitle>
-            {cuisinesView?.name ? (
-              <p className="text-sm text-muted-foreground pt-1">{cuisinesView.name}</p>
-            ) : null}
-          </DialogHeader>
-          <DialogBody className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              {cuisinesView?.cuisines.length ?? 0} cuisine{(cuisinesView?.cuisines.length ?? 0) === 1 ? "" : "s"} assigned
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col gap-0 p-0">
+          <DialogHeader className="px-6 pt-5 pb-4 border-b shrink-0">
+            <DialogTitle className="text-xl">Cuisines</DialogTitle>
+            <p className="text-sm text-muted-foreground pt-0.5">
+              Select cuisines for this restaurant
+              {cuisinesView?.name ? (
+                <span className="text-foreground/80"> · {cuisinesView.name}</span>
+              ) : null}
             </p>
-            <div className="flex flex-wrap gap-2">
-              {(cuisinesView?.cuisines ?? []).map((c) => (
-                <Badge key={c} variant="secondary" className="text-sm font-medium">
-                  {c}
-                </Badge>
-              ))}
+          </DialogHeader>
+
+          <DialogBody className="px-6 py-4 space-y-5 overflow-y-auto flex-1 min-h-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  value={cuisineSearch}
+                  onChange={(e) => setCuisineSearch(e.target.value)}
+                  placeholder="Search cuisines..."
+                  className="pl-9 h-10 rounded-xl"
+                />
+              </div>
+              <div className="flex items-center gap-3 shrink-0 text-sm">
+                <span className="text-muted-foreground whitespace-nowrap">
+                  {cuisineDraft.length} cuisine{cuisineDraft.length === 1 ? "" : "s"} selected
+                </span>
+                {cuisineDraft.length > 0 ? (
+                  <button
+                    type="button"
+                    className="text-primary font-medium hover:underline"
+                    onClick={() => setCuisineDraft([])}
+                  >
+                    Clear all
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {popularCuisineOptions.length > 0 ? (
+              <div className="space-y-2.5">
+                <h3 className="text-sm font-semibold text-foreground">Popular cuisines</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  {popularCuisineOptions.map((name) => {
+                    const selected = cuisineDraftSet.has(name.toLowerCase());
+                    return (
+                      <button
+                        key={`popular-${name}`}
+                        type="button"
+                        onClick={() => toggleCuisineDraft(name)}
+                        className={cn(
+                          "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                          selected
+                            ? "border-primary bg-primary/10 text-foreground"
+                            : "border-border bg-background hover:bg-muted/40",
+                        )}
+                      >
+                        <span className="text-base leading-none shrink-0">{cuisineEmoji(name)}</span>
+                        <span className="flex-1 min-w-0 font-medium truncate">{name}</span>
+                        <span
+                          className={cn(
+                            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+                            selected
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : "border-muted-foreground/40 bg-transparent",
+                          )}
+                        >
+                          {selected ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-foreground">All cuisines</h3>
+                <button
+                  type="button"
+                  className="text-sm font-medium text-primary hover:underline"
+                  onClick={selectAllVisibleCuisines}
+                >
+                  Select all
+                </button>
+              </div>
+              {allCuisineOptions.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  {allCuisineOptions.map((name) => {
+                    const selected = cuisineDraftSet.has(name.toLowerCase());
+                    return (
+                      <button
+                        key={`all-${name}`}
+                        type="button"
+                        onClick={() => toggleCuisineDraft(name)}
+                        className={cn(
+                          "flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
+                          selected
+                            ? "border-primary bg-primary/10 text-foreground"
+                            : "border-border bg-background hover:bg-muted/40",
+                        )}
+                      >
+                        <span className="text-base leading-none shrink-0">{cuisineEmoji(name)}</span>
+                        <span className="flex-1 min-w-0 font-medium truncate">{name}</span>
+                        <span
+                          className={cn(
+                            "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
+                            selected
+                              ? "border-primary bg-primary text-primary-foreground rounded-full"
+                              : "border-muted-foreground/40 bg-transparent",
+                          )}
+                        >
+                          {selected ? <Check className="h-3 w-3" strokeWidth={3} /> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground py-4 text-center">
+                  {cuisineSearch.trim() ? "No cuisines match your search." : "No other cuisines available."}
+                </p>
+              )}
             </div>
           </DialogBody>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCuisinesView(null)}>
-              Close
+
+          <DialogFooter className="px-6 py-4 border-t shrink-0 sm:justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setCuisinesView(null)} disabled={savingCuisines}>
+              Cancel
+            </Button>
+            <Button type="button" onClick={() => void saveCuisineSelection()} disabled={savingCuisines}>
+              {savingCuisines ? "Saving…" : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>

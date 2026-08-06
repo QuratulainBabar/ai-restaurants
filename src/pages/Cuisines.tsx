@@ -135,26 +135,41 @@ export default function Cuisines() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Layers className="h-6 w-6 text-primary" />
-            Cuisines
-          </h1>
-          <p className="text-muted-foreground text-sm">Manage cuisine types and link them with restaurants.</p>
+    <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-40"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+          }}
+        />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="rounded-xl bg-white/15 p-2 text-white ring-1 ring-white/20 backdrop-blur-sm">
+                <Layers className="h-5 w-5" aria-hidden />
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Cuisines</h1>
+            </div>
+            <p className="max-w-xl text-sm text-white/75">
+              Manage cuisine types and link them with restaurants.
+            </p>
+          </div>
         </div>
-      </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Add Cuisine</CardTitle>
+      <Card className="rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden">
+        <CardHeader className="border-b border-border/60 pb-4">
+          <CardTitle className="text-base font-bold tracking-tight">Add Cuisine</CardTitle>
+          <p className="text-sm text-muted-foreground">Create a new cuisine type for restaurants to use</p>
         </CardHeader>
-        <CardContent className="flex gap-2">
+        <CardContent className="flex gap-2 pt-5">
           <Input
             value={newCuisine}
             onChange={(e) => setNewCuisine(e.target.value)}
             placeholder="e.g. Italian"
+            className="rounded-xl border-border/80 bg-muted/30"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();
@@ -162,21 +177,27 @@ export default function Cuisines() {
               }
             }}
           />
-          <Button onClick={() => void addCuisine()} disabled={savingCuisine}>
+          <Button className="rounded-xl shrink-0" onClick={() => void addCuisine()} disabled={savingCuisine}>
             <Plus className="h-4 w-4 mr-2" />
             {savingCuisine ? "Saving..." : "Add"}
           </Button>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
+      <Card className="rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden">
+        <CardHeader className="border-b border-border/60 pb-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <CardTitle>All Cuisines</CardTitle>
-            <div className="relative">
+            <div>
+              <CardTitle className="text-base font-bold tracking-tight">All Cuisines</CardTitle>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {filteredCuisines.length} {filteredCuisines.length === 1 ? "cuisine" : "cuisines"}
+                {search.trim() ? " matching your search" : ""}
+              </p>
+            </div>
+            <div className="relative w-full sm:w-[260px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                className="pl-10 w-[260px]"
+                className="rounded-xl border-border/80 bg-muted/30 pl-10"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search cuisines..."
@@ -184,39 +205,60 @@ export default function Cuisines() {
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {isLoading ? (
-            <p className="text-muted-foreground text-sm">Loading...</p>
+            <p className="text-muted-foreground text-sm p-6">Loading...</p>
           ) : filteredCuisines.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No cuisines found.</p>
+            <div className="m-5 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
+              <div className="mb-3 rounded-2xl bg-orange-50 p-3 text-orange-600">
+                <Layers className="h-7 w-7" aria-hidden />
+              </div>
+              <p className="text-sm font-medium text-foreground">No cuisines found.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Add a cuisine above to get started.</p>
+            </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Linked Restaurants</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                <TableRow className="hover:bg-transparent border-border/60">
+                  <TableHead className="pl-5 text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    Name
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    Linked Restaurants
+                  </TableHead>
+                  <TableHead className="pr-5 text-right text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                    Actions
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredCuisines.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="font-medium">{c.name}</TableCell>
+                  <TableRow key={c.id} className="border-border/50 transition-colors hover:bg-muted/70">
+                    <TableCell className="pl-5 font-semibold">{c.name}</TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
                         {(cuisineToRestaurantNames[c.id] ?? []).slice(0, 5).map((name) => (
-                          <Badge key={`${c.id}-${name}`} variant="secondary">{name}</Badge>
+                          <Badge key={`${c.id}-${name}`} variant="secondary" className="rounded-md">
+                            {name}
+                          </Badge>
                         ))}
                         {(cuisineToRestaurantNames[c.id] ?? []).length > 5 && (
-                          <Badge variant="outline">+{(cuisineToRestaurantNames[c.id] ?? []).length - 5} more</Badge>
+                          <Badge variant="outline" className="rounded-md">
+                            +{(cuisineToRestaurantNames[c.id] ?? []).length - 5} more
+                          </Badge>
                         )}
                         {(cuisineToRestaurantNames[c.id] ?? []).length === 0 && (
                           <span className="text-muted-foreground text-xs">Not linked</span>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="outline" size="sm" onClick={() => openManageRestaurants(c.id)}>
+                    <TableCell className="pr-5 text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="rounded-xl"
+                        onClick={() => openManageRestaurants(c.id)}
+                      >
                         Manage restaurants
                       </Button>
                     </TableCell>
@@ -229,13 +271,13 @@ export default function Cuisines() {
       </Card>
 
       <Dialog open={!!editCuisineId} onOpenChange={(open) => !open && setEditCuisineId(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Link Restaurants</DialogTitle>
+            <DialogTitle className="text-lg font-bold tracking-tight">Link Restaurants</DialogTitle>
           </DialogHeader>
           <div className="max-h-[50vh] overflow-y-auto space-y-2 py-4 pr-1">
             {restaurants.length > 0 && (
-              <label className="flex items-center gap-2 rounded border border-primary/20 bg-background p-2 cursor-pointer sticky top-0 z-[1] shadow-sm">
+              <label className="flex items-center gap-2 rounded-xl border border-primary/20 bg-background p-2.5 cursor-pointer sticky top-0 z-[1] shadow-sm">
                 <input
                   type="checkbox"
                   checked={restaurants.length > 0 && selectedRestaurantIds.length === restaurants.length}
@@ -263,7 +305,10 @@ export default function Cuisines() {
             {restaurants.map((r) => {
               const checked = selectedRestaurantIds.includes(r.id);
               return (
-                <label key={r.id} className="flex items-center gap-2 rounded border p-2 cursor-pointer">
+                <label
+                  key={r.id}
+                  className="flex items-center gap-2 rounded-xl border border-border/70 p-2.5 cursor-pointer hover:bg-muted/50 transition-colors"
+                >
                   <input
                     type="checkbox"
                     checked={checked}
@@ -282,8 +327,10 @@ export default function Cuisines() {
             {restaurants.length === 0 && <p className="text-muted-foreground text-sm">No restaurants available.</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditCuisineId(null)}>Cancel</Button>
-            <Button onClick={() => void saveCuisineRestaurants()} disabled={savingLinks}>
+            <Button variant="outline" className="rounded-xl" onClick={() => setEditCuisineId(null)}>
+              Cancel
+            </Button>
+            <Button className="rounded-xl" onClick={() => void saveCuisineRestaurants()} disabled={savingLinks}>
               <Save className="h-4 w-4 mr-2" />
               {savingLinks ? "Saving..." : "Save links"}
             </Button>

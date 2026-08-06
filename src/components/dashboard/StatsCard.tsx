@@ -15,13 +15,20 @@ interface StatsCardProps {
 
 export function StatsCard({ title, value, change, icon: Icon, iconClassName }: StatsCardProps) {
   return (
-    <Card className="border-border/80 shadow-[0_1px_2px_rgba(31,41,55,0.05),0_10px_28px_-12px_rgba(249,115,22,0.16)] rounded-xl overflow-hidden hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_12px_32px_-12px_rgba(249,115,22,0.28)] transition-all duration-200">
+    <Card className="border-border/70 shadow-[0_1px_2px_rgba(31,41,55,0.04),0_14px_36px_-14px_rgba(249,115,22,0.2)] rounded-2xl overflow-hidden hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_16px_40px_-14px_rgba(249,115,22,0.28)] transition-all duration-200">
       <CardContent className="p-5 relative">
-        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-amber-400/80 to-transparent" />
-        <div className="flex items-start justify-between gap-4">
+        <div
+          className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rotate-12 rounded-3xl border-2 border-primary/15"
+          aria-hidden
+        />
+        <div
+          className="pointer-events-none absolute -right-2 -top-2 h-16 w-16 rotate-12 rounded-2xl border border-primary/10 bg-primary/[0.04]"
+          aria-hidden
+        />
+        <div className="relative flex items-start justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">{title}</p>
-            <p className="text-2xl font-extrabold tracking-tight text-foreground tabular-nums">{value}</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-muted-foreground">{title}</p>
+            <p className="text-3xl font-extrabold tracking-tight text-foreground tabular-nums">{value}</p>
             {change && (
               <p
                 className={cn(
@@ -37,7 +44,7 @@ export function StatsCard({ title, value, change, icon: Icon, iconClassName }: S
           </div>
           <div
             className={cn(
-              "p-2.5 rounded-lg shrink-0",
+              "p-3 rounded-2xl shrink-0 shadow-sm",
               iconClassName || "bg-primary/10 text-primary"
             )}
           >

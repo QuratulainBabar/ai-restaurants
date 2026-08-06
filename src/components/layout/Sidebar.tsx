@@ -174,21 +174,22 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       <Link
         to={href}
         className={cn(
-          "group relative flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-          "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          "group relative flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200",
+          "text-slate-600 hover:bg-orange-50 hover:text-slate-900",
           isActive &&
-            "bg-sidebar-primary/15 text-sidebar-accent-foreground shadow-[inset_3px_0_0_0_hsl(var(--sidebar-primary))]",
-          indent && !collapsed && "pl-9 py-2"
+            "bg-orange-50 text-orange-600 shadow-none",
+          indent && !collapsed && "ml-1 pl-8 py-2 text-[13px]"
         )}
       >
         <Icon
           className={cn(
             "h-[18px] w-[18px] flex-shrink-0 transition-colors",
-            isActive ? "text-sidebar-primary" : "text-sidebar-foreground/55 group-hover:text-sidebar-foreground"
+            indent && "h-4 w-4",
+            isActive ? "text-orange-500" : "text-slate-400 group-hover:text-slate-600"
           )}
         />
         {!collapsed && (
-          <span className={cn("text-sm font-medium tracking-tight", isActive && "text-sidebar-accent-foreground")}>
+          <span className={cn("text-sm font-medium tracking-tight", indent && "text-[13px]", isActive && "text-orange-600")}>
             {label}
           </span>
         )}
@@ -224,21 +225,21 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       type="button"
       onClick={onToggleOpen}
       className={cn(
-        "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-        "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-        active && !open && "bg-sidebar-accent text-sidebar-accent-foreground"
+        "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200",
+        "text-slate-600 hover:bg-orange-50 hover:text-slate-900",
+        active && !open && "bg-orange-50/80 text-orange-600"
       )}
     >
       <Icon
         className={cn(
           "h-[18px] w-[18px] flex-shrink-0",
-          active ? "text-sidebar-primary" : "text-sidebar-foreground/55"
+          active ? "text-orange-500" : "text-slate-400"
         )}
       />
       <span className="text-sm font-medium tracking-tight flex-1 text-left">{label}</span>
       <ChevronDown
         className={cn(
-          "h-4 w-4 text-sidebar-foreground/40 transition-transform duration-200",
+          "h-4 w-4 text-slate-400 transition-transform duration-200",
           open && "rotate-180"
         )}
       />
@@ -258,32 +259,26 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-0 h-screen bg-sidebar text-sidebar-foreground flex flex-col transition-all duration-300 z-40",
-        "border-r border-sidebar-border",
+        "fixed left-0 top-0 h-screen bg-white text-slate-800 flex flex-col transition-all duration-300 z-40",
+        "border-r border-slate-200",
         collapsed ? "w-16" : "w-64"
       )}
     >
-      <div className="relative overflow-hidden">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            background:
-              "radial-gradient(ellipse 80% 120% at 0% 0%, hsl(168 65% 48% / 0.22), transparent 55%)",
-          }}
-        />
-        <div className="relative h-16 flex items-center justify-between px-4">
+      {/* Brand header */}
+      <div className="relative z-10 shrink-0 overflow-hidden border-b border-slate-100 bg-white">
+        <div className="relative h-16 flex items-center justify-between px-4 bg-white">
           {!collapsed && (
             <div className="flex items-center gap-2.5 overflow-hidden min-w-0">
-              <div className="w-9 h-9 rounded-lg gradient-primary flex items-center justify-center flex-shrink-0 shadow-lg shadow-black/20">
+              <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center flex-shrink-0 shadow-lg shadow-orange-500/25">
                 <LogoIcon className="h-5 w-5 text-primary-foreground" />
               </div>
-              <span className="font-bold text-[15px] tracking-tight text-sidebar-accent-foreground truncate">
+              <span className="font-bold text-[15px] tracking-tight text-slate-900 truncate">
                 {restaurantName}
               </span>
             </div>
           )}
           {collapsed && (
-            <div className="w-9 h-9 rounded-lg gradient-primary flex items-center justify-center mx-auto shadow-lg shadow-black/20">
+            <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center mx-auto shadow-lg shadow-orange-500/25">
               <LogoIcon className="h-5 w-5 text-primary-foreground" />
             </div>
           )}
@@ -292,7 +287,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             size="icon"
             onClick={onToggle}
             className={cn(
-              "h-8 w-8 text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground flex-shrink-0",
+              "h-8 w-8 text-slate-400 hover:bg-slate-100 hover:text-slate-700 flex-shrink-0",
               collapsed && "hidden"
             )}
           >
@@ -306,7 +301,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
             variant="ghost"
             size="icon"
             onClick={onToggle}
-            className="h-8 w-8 w-full text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            className="h-8 w-8 w-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -329,7 +324,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 label="Users"
               />
               {usersOpen && (
-                <div className="space-y-0.5">
+                <div className="ml-3 mt-0.5 space-y-0.5 border-l-2 border-orange-100 pl-2">
                   {usersChildren.map((item) => (
                     <NavItem key={item.href} {...item} indent />
                   ))}
@@ -350,7 +345,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
                 label="Orders"
               />
               {ordersOpen && (
-                <div className="space-y-0.5">
+                <div className="ml-3 mt-0.5 space-y-0.5 border-l-2 border-orange-100 pl-2">
                   <NavItem icon={ClipboardList} label="All orders" href="/orders" indent />
                   {ordersChildren.map((c) => (
                     <NavItem key={c.href} {...c} indent />
@@ -367,12 +362,12 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               <GroupButton
                 open={menuOpen}
                 onToggleOpen={() => setMenuOpen((v) => !v)}
-                active={menuGroupActive}
+                active={menuGroupActive || menuOpen}
                 icon={UtensilsCrossed}
                 label="Menu"
               />
               {menuOpen && (
-                <div className="space-y-0.5">
+                <div className="ml-3 mt-0.5 mb-2 space-y-0.5 border-l-2 border-orange-100 pb-3 pl-2">
                   {menuChildren.map((item) => (
                     <NavItem key={item.href} {...item} indent />
                   ))}
@@ -391,7 +386,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         {collapsed ? (
           reportsChildren.map((item) => <NavItem key={item.href} {...item} />)
         ) : (
-          <div className="pt-4 mt-3 border-t border-sidebar-border">
+          <div className="pt-4 mt-3 border-t border-slate-100">
             <GroupButton
               open={reportsOpen}
               onToggleOpen={() => setReportsOpen((v) => !v)}
@@ -400,7 +395,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
               label="Reports"
             />
             {reportsOpen && (
-              <div className="space-y-0.5 mt-0.5">
+              <div className="ml-3 mt-0.5 space-y-0.5 border-l-2 border-orange-100 pl-2">
                 {reportsChildren.map((item) => (
                   <NavItem key={item.href} {...item} indent />
                 ))}
@@ -410,8 +405,8 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         )}
 
         {!collapsed && (
-          <div className="pt-4 mt-3 border-t border-sidebar-border space-y-0.5">
-            <p className="px-3 text-[10px] font-bold text-sidebar-foreground/35 uppercase tracking-[0.16em] mb-2">
+          <div className="pt-4 mt-3 border-t border-slate-100 space-y-0.5">
+            <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-[0.16em] mb-2">
               Management
             </p>
             {finalManagement.map((item) => (
@@ -422,30 +417,39 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
       </nav>
 
       {!collapsed && (
-        <div className="p-3 border-t border-sidebar-border">
-          <div className="rounded-xl bg-sidebar-accent/80 border border-sidebar-border p-3">
-            <div className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 ring-2 ring-sidebar-primary/30">
+        <div className="mt-auto border-t border-slate-100">
+          {/* Decorative produce — large, anchored bottom-left like the reference */}
+          <div className="pointer-events-none relative h-[148px] overflow-hidden select-none">
+            <img
+              src="/2-png.png"
+              alt=""
+              className="absolute bottom-0 left-0 h-[175px] w-auto max-w-none origin-bottom-left scale-110 object-contain object-left-bottom"
+              aria-hidden
+            />
+          </div>
+          <div className="px-3 pb-3">
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/95 p-3 shadow-sm">
+              <Avatar className="h-10 w-10 ring-2 ring-orange-400/40">
                 <AvatarImage src={profile?.avatar_url || undefined} />
-                <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-sm font-semibold">
+                <AvatarFallback className="bg-orange-500 text-white text-sm font-semibold">
                   {initial}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-sidebar-accent-foreground truncate leading-tight">
+                <p className="truncate text-sm font-semibold leading-tight text-slate-900">
                   {displayName}
                 </p>
-                <p className="text-xs text-sidebar-foreground/50 capitalize">({roleLabel})</p>
+                <p className="text-xs capitalize text-slate-500">({roleLabel})</p>
               </div>
             </div>
           </div>
         </div>
       )}
       {collapsed && (
-        <div className="p-2 border-t border-sidebar-border flex justify-center">
-          <Avatar className="h-9 w-9">
+        <div className="p-2 border-t border-slate-100 flex justify-center">
+          <Avatar className="h-9 w-9 ring-2 ring-orange-400/30">
             <AvatarImage src={profile?.avatar_url || undefined} />
-            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-xs">
+            <AvatarFallback className="bg-orange-500 text-white text-xs">
               {initial}
             </AvatarFallback>
           </Avatar>

@@ -5,15 +5,15 @@ import { Switch } from "@/components/ui/switch";
 
 export function SecuritySettings() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+    <Card className="card-surface overflow-hidden">
+      <CardHeader className="border-b border-border/60">
+        <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight">
           <Shield className="h-5 w-5 text-primary" />
           Security Settings
         </CardTitle>
         <CardDescription>Manage organization security</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 pt-6">
         <div className="setting-row">
           <div className="space-y-0.5 min-w-0">
             <Label>Two-Factor Authentication</Label>

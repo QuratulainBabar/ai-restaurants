@@ -18,6 +18,7 @@ import {
   Ticket,
   Users,
   Settings,
+  HandPlatter,
 } from "lucide-react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import { Button } from "@/components/ui/button";
@@ -70,16 +71,25 @@ const AVATAR_TONES = [
   "bg-yellow-100 text-yellow-800",
 ];
 
+const QUICK_ACTION_TONES = [
+  "bg-orange-50 text-orange-600",
+  "bg-emerald-50 text-emerald-600",
+  "bg-amber-50 text-amber-600",
+  "bg-rose-50 text-rose-600",
+  "bg-teal-50 text-teal-700",
+  "bg-sky-50 text-sky-600",
+];
+
 function StatCardSkeleton() {
   return (
-    <Card className="rounded-xl border-border/80 shadow-sm">
+    <Card className="rounded-2xl border-border/70 shadow-sm">
       <CardContent className="p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-2 flex-1">
             <Skeleton className="h-3 w-24" />
             <Skeleton className="h-8 w-16" />
           </div>
-          <Skeleton className="h-10 w-10 rounded-lg shrink-0" />
+          <Skeleton className="h-10 w-10 rounded-2xl shrink-0" />
         </div>
       </CardContent>
     </Card>
@@ -225,31 +235,53 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6 animate-fade-in pb-4">
-      {/* Welcome band */}
-      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_20px_48px_-18px_rgba(249,115,22,0.45),0_8px_20px_-10px_rgba(31,41,55,0.5)] animate-rise">
+      {/* Welcome hero */}
+      <section className="relative overflow-hidden rounded-2xl gradient-hero text-primary-foreground shadow-[0_22px_50px_-18px_rgba(249,115,22,0.5)] animate-rise">
         <div
-          className="pointer-events-none absolute inset-0 opacity-40"
+          className="pointer-events-none absolute inset-0 opacity-50"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 18% 18%, rgba(249,115,22,0.35) 0, transparent 42%), radial-gradient(circle at 88% 12%, rgba(251,191,36,0.22) 0, transparent 38%), linear-gradient(135deg, transparent 38%, rgba(0,0,0,0.28) 100%)",
+              "radial-gradient(circle at 12% 20%, rgba(255,255,255,0.22) 0, transparent 40%), radial-gradient(circle at 78% 0%, rgba(251,191,36,0.28) 0, transparent 36%)",
           }}
         />
-        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-7">
-          <div className="space-y-3 min-w-0">
+        {/* Soft geometric wash like the reference banner */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-30"
+          style={{
+            backgroundImage:
+              "linear-gradient(125deg, transparent 42%, rgba(255,255,255,0.12) 52%, transparent 62%), linear-gradient(160deg, transparent 55%, rgba(0,0,0,0.08) 78%, transparent 92%)",
+          }}
+          aria-hidden
+        />
+        <div className="relative flex min-h-[168px] flex-col gap-4 p-5 sm:min-h-[188px] sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:p-7 lg:min-h-[210px] lg:p-8">
+          <div className="relative z-10 space-y-3.5 min-w-0 flex-1">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-[2rem]">
                 Welcome back, {firstName}
               </h1>
-              <p className="mt-1.5 max-w-xl text-sm text-white/75">
+              <p className="mt-1.5 max-w-xl text-sm text-white/85 sm:text-[15px]">
                 {isSuperAdmin
                   ? "Snapshot of restaurants, catalog, and orders."
                   : `What’s happening at ${restaurantInfo?.name || "your restaurant"} today.`}
               </p>
             </div>
-            <p className="flex items-center gap-2 text-sm text-white/65">
-              <Calendar className="h-4 w-4 shrink-0" aria-hidden />
+            <p className="inline-flex items-center gap-2 rounded-full bg-black/15 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur-sm ring-1 ring-white/15 sm:text-sm">
+              <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {todayLabel}
             </p>
+          </div>
+
+          {/* Reference composition from 1 png.png — plate cropped on the right, garnish below */}
+          <div
+            className="pointer-events-none relative mx-auto hidden h-[158px] w-[240px] shrink-0 sm:mx-0 sm:block sm:h-[180px] sm:w-[290px] lg:h-[210px] lg:w-[360px]"
+            aria-hidden
+          >
+            <div className="absolute right-[8%] top-[46%] h-[55%] w-[55%] -translate-y-1/2 rounded-full bg-black/20 blur-2xl" />
+            <img
+              src="/hero-plate.png"
+              alt=""
+              className="absolute -right-[28%] -bottom-[26%] z-10 h-[148%] w-auto max-w-none object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.3)] lg:-right-[32%] lg:-bottom-[30%] lg:h-[158%]"
+            />
           </div>
         </div>
       </section>
@@ -262,13 +294,19 @@ export default function Dashboard() {
             to={href}
             style={{ animationDelay: `${index * 40}ms` }}
             className={cn(
-              "group flex flex-col justify-between rounded-xl border border-border/80 bg-card p-4",
-              "shadow-[0_1px_2px_rgba(15,40,35,0.04),0_8px_24px_-12px_rgba(15,40,35,0.08)]",
+              "group flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-4",
+              "shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)]",
               "transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md animate-rise"
             )}
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="rounded-lg bg-primary/10 p-2 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              <div
+                className={cn(
+                  "rounded-2xl p-2.5 transition-colors",
+                  QUICK_ACTION_TONES[index % QUICK_ACTION_TONES.length],
+                  "group-hover:bg-primary group-hover:text-primary-foreground"
+                )}
+              >
                 <Icon className="h-5 w-5" aria-hidden />
               </div>
               <ArrowUpRight
@@ -276,7 +314,7 @@ export default function Dashboard() {
                 aria-hidden
               />
             </div>
-            <span className="mt-3 text-sm font-semibold leading-snug text-foreground">{label}</span>
+            <span className="mt-4 text-sm font-semibold leading-snug text-foreground">{label}</span>
           </Link>
         ))}
       </section>
@@ -284,7 +322,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="xl:col-span-8 space-y-5">
           {!isSuperAdmin && (
-            <Card className="rounded-xl border-border/80 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_8px_24px_-12px_rgba(15,40,35,0.08)] overflow-hidden">
+            <Card className="rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] overflow-hidden">
               <CardContent className="p-0">
                 <div className="flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-status-available bg-card px-5 py-4">
                   <div className="min-w-0 space-y-1">
@@ -293,7 +331,7 @@ export default function Dashboard() {
                       {restaurantInfo?.is_active ? "Accepting orders" : "Currently closed"}
                     </p>
                   </div>
-                  <Badge className="shrink-0 rounded-md bg-status-available/12 text-status-available border border-status-available/25 hover:bg-status-available/12">
+                  <Badge className="shrink-0 rounded-full bg-status-available/12 text-status-available border border-status-available/25 hover:bg-status-available/12">
                     ● Live
                   </Badge>
                 </div>
@@ -301,7 +339,7 @@ export default function Dashboard() {
             </Card>
           )}
 
-          {/* At a glance — no Drivers / Vehicles */}
+          {/* At a glance */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {statsLoading ? (
               <>
@@ -334,48 +372,65 @@ export default function Dashboard() {
           </div>
 
           {/* Total overview */}
-          <Card className="rounded-xl border-border/80 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_8px_24px_-12px_rgba(15,40,35,0.08)]">
+          <Card className="rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)]">
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-base font-bold tracking-tight">Total overview</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {sourceBreakdown.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.label}
-                      className="flex items-center gap-4 rounded-xl border border-border/70 bg-gradient-to-br from-muted/40 to-card p-4 transition-colors hover:border-primary/25"
-                    >
-                      <div className={cn("rounded-lg p-2.5", item.tone)}>
-                        <Icon className="h-5 w-5" aria-hidden />
+              <div className="relative">
+                <div
+                  className="pointer-events-none absolute left-8 right-8 top-[1.65rem] hidden h-px bg-border sm:block"
+                  aria-hidden
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {sourceBreakdown.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={item.label}
+                        className="relative z-[1] flex flex-col items-center gap-2 rounded-2xl border border-border/60 bg-card px-3 py-4 text-center transition-colors hover:border-primary/25"
+                      >
+                        <div className={cn("rounded-full p-2.5 ring-4 ring-background", item.tone)}>
+                          <Icon className="h-4 w-4" aria-hidden />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
+                            {item.label}
+                          </p>
+                          <p className="text-xl font-extrabold tabular-nums tracking-tight">
+                            {Number(item.value).toLocaleString()}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                          {item.label}
-                        </p>
-                        <p className="text-xl font-extrabold tabular-nums tracking-tight">
-                          {Number(item.value).toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Activity */}
-          <Card className="rounded-xl border-border/80 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_8px_24px_-12px_rgba(15,40,35,0.08)]">
-            <CardHeader className="pb-2">
+          <Card className="relative overflow-hidden rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)]">
+            <img
+              src="/activity-produce.png"
+              alt=""
+              className="pointer-events-none absolute -bottom-6 -right-10 z-0 h-[118%] w-auto max-w-none select-none opacity-[0.28] sm:-right-8 sm:h-[125%] lg:-bottom-8 lg:-right-6 lg:h-[135%]"
+              aria-hidden
+            />
+            <CardHeader className="relative z-[1] pb-2">
               <CardTitle className="text-base font-bold tracking-tight">Activity</CardTitle>
               <p className="text-sm text-muted-foreground">Status mix from recent orders</p>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className="relative z-[1] space-y-5">
               {statusActivity.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-4 text-center">
-                  {restaurantId ? "No recent orders to summarize yet." : "Select a restaurant to see activity."}
-                </p>
+                <div className="flex flex-col items-center justify-center py-8 text-center">
+                  <div className="mb-3 flex h-14 w-14 items-center justify-center text-foreground/70">
+                    <HandPlatter className="h-10 w-10" strokeWidth={1.5} aria-hidden />
+                  </div>
+                  <p className="text-sm text-muted-foreground max-w-xs">
+                    {restaurantId ? "No recent orders to summarize yet." : "Select a restaurant to see activity."}
+                  </p>
+                </div>
               ) : (
                 statusActivity.map((row) => (
                   <div key={row.label} className="space-y-2">
@@ -383,7 +438,7 @@ export default function Dashboard() {
                       <span className="font-semibold text-foreground">{row.label}</span>
                       <span className="tabular-nums text-muted-foreground font-medium">{row.pct}%</span>
                     </div>
-                    <div className={cn("h-2 rounded-full overflow-hidden", row.track)}>
+                    <div className={cn("h-2.5 rounded-full overflow-hidden", row.track)}>
                       <div
                         className={cn("h-full rounded-full transition-all duration-500", row.bar)}
                         style={{ width: `${row.pct}%` }}
@@ -398,10 +453,10 @@ export default function Dashboard() {
 
         {/* Order History — right column */}
         <div className="xl:col-span-4">
-          <Card className="rounded-xl border-border/80 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_8px_24px_-12px_rgba(15,40,35,0.08)] h-full">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border/60">
+          <Card className="rounded-2xl border-border/70 shadow-[0_1px_2px_rgba(15,40,35,0.04),0_10px_28px_-14px_rgba(15,40,35,0.1)] h-full">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b border-border/50">
               <CardTitle className="text-base font-bold tracking-tight">Order History</CardTitle>
-              <Button asChild variant="outline" size="sm" className="h-8 rounded-lg gap-1.5 border-border/80">
+              <Button asChild variant="outline" size="sm" className="h-8 rounded-full gap-1.5 border-border/80">
                 <Link to="/orders">
                   <Filter className="h-3.5 w-3.5" aria-hidden />
                   Filter
@@ -425,7 +480,7 @@ export default function Dashboard() {
                       >
                         <div
                           className={cn(
-                            "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold",
+                            "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold",
                             avatarTone(o.customer_name || o.order_number)
                           )}
                         >
@@ -454,8 +509,10 @@ export default function Dashboard() {
                   ))}
                 </ul>
               ) : (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
-                  <ShoppingBag className="h-8 w-8 text-muted-foreground mb-3" aria-hidden />
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/20 px-4 py-12 text-center">
+                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+                    <ShoppingBag className="h-7 w-7" aria-hidden />
+                  </div>
                   <p className="font-medium text-foreground text-sm">
                     {restaurantId ? "No recent orders yet" : "Pick a restaurant context"}
                   </p>
@@ -465,11 +522,11 @@ export default function Dashboard() {
                       : "Resolve an active restaurant to load order history."}
                   </p>
                   {restaurantId ? (
-                    <Button asChild className="mt-4 rounded-lg" size="sm">
+                    <Button asChild className="mt-5 rounded-full px-5" size="sm">
                       <Link to="/orders">Go to orders</Link>
                     </Button>
                   ) : isSuperAdmin ? (
-                    <Button asChild className="mt-4 rounded-lg" size="sm" variant="outline">
+                    <Button asChild className="mt-5 rounded-full" size="sm" variant="outline">
                       <Link to="/restaurants">Manage restaurants</Link>
                     </Button>
                   ) : null}
